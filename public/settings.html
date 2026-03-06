@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Settings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header { background:var(--white); border-bottom:1px solid var(--border); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; }
+    .header h1 { font-size:18px; font-weight:600; }
+
+    .main { padding:20px; max-width:700px; margin:0 auto; }
+
+    .section { background:var(--white); border:1px solid var(--border); margin-bottom:16px; border-radius:2px; }
+    .section-header { padding:14px 16px; border-bottom:1px solid var(--border); font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); }
+    .section-body { padding:16px; }
+
+    .integration-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+    .integration-row:last-child { border-bottom:none; }
+    .integration-name { font-weight:600; font-size:14px; }
+    .integration-status { font-size:12px; font-family:var(--font-data); }
+    .status-connected { color:var(--green); }
+    .status-pending { color:var(--amber); }
+    .status-error { color:var(--red); }
+
+    .btn-sm { padding:6px 14px; font-size:12px; font-weight:600; border:1px solid var(--border); background:var(--white); cursor:pointer; border-radius:2px; font-family:var(--font-body); }
+    .btn-sm.connect { color:var(--green); border-color:var(--green); }
+    .btn-sm.disconnect { color:var(--red); border-color:var(--red); }
+    .btn-sm.sync { color:var(--gold); border-color:var(--gold); }
+
+    .attorney-card { padding:12px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    .attorney-card:last-child { border-bottom:none; }
+    .attorney-info .name { font-weight:600; font-size:14px; }
+    .attorney-info .detail { font-size:12px; color:var(--slate); font-family:var(--font-data); }
+
+    .rule-row { padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+    .rule-row:last-child { border-bottom:none; }
+    .rule-pattern { font-family:var(--font-data); font-size:12px; }
+
+    .form-row { display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+    .form-row input, .form-row select { padding:8px 12px; border:1px solid var(--border); font-family:var(--font-body); font-size:14px; border-radius:2px; flex:1; min-width:120px; }
+    .btn { padding:10px 20px; font-family:var(--font-body); font-size:14px; font-weight:600; border:none; cursor:pointer; border-radius:2px; }
+    .btn-primary { background:var(--ink); color:var(--white); }
+    .btn-cancel { background:var(--white); color:var(--slate); border:1px solid var(--border); }
+
+    .nav-bar { position:fixed; bottom:0; left:0; right:0; background:var(--white); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:10px 0 max(10px, env(safe-area-inset-bottom)); }
+    .nav-bar a { text-decoration:none; color:var(--slate); font-size:12px; font-weight:500; text-align:center; padding:4px 12px; }
+    .nav-bar a.active { color:var(--gold); }
+    .content-wrapper { padding-bottom:60px; }
+
+    .empty { color:var(--slate); font-size:13px; font-style:italic; }
+    .error-msg { color:var(--red); font-size:13px; padding:10px 0; }
+
+    @media (max-width: 600px) {
+      .main { padding:12px 10px; }
+      .attorney-card { flex-direction:column; align-items:flex-start; gap:8px; }
+      .form-row { flex-direction:column; }
+      .form-row input, .form-row select { min-width:100%; }
+      .integration-row { flex-direction:column; align-items:flex-start; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="/" style="color:var(--gold);text-decoration:none;font-weight:500;font-size:14px">Dashboard</a>
+    <h1>Settings</h1>
+    <div style="width:70px"></div>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main">
+      <!-- Integrations -->
+      <div class="section">
+        <div class="section-header">Integrations</div>
+        <div class="section-body" id="integrations-list">Loading...</div>
+      </div>
+
+      <!-- Attorneys -->
+      <div class="section">
+        <div class="section-header">Attorneys</div>
+        <div class="section-body">
+          <div id="attorneys-list"></div>
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <input id="att-name" placeholder="Name">
+              <input id="att-email" placeholder="Email">
+            </div>
+            <div class="form-row">
+              <select id="att-role">
+                <option value="partner">Partner</option>
+                <option value="associate" selected>Associate</option>
+                <option value="of_counsel">Of Counsel</option>
+                <option value="paralegal">Paralegal</option>
+              </select>
+              <input id="att-rate" type="number" placeholder="Hourly cost rate ($)">
+              <select id="att-practice-area" style="min-width:120px">
+                <option value="">Practice Area</option>
+                <option value="corporate">Corporate</option>
+                <option value="litigation">Litigation</option>
+                <option value="real_estate">Real Estate</option>
+                <option value="employment">Employment</option>
+                <option value="estate_planning">Estate Planning</option>
+                <option value="ip">IP</option>
+                <option value="tax">Tax</option>
+              </select>
+              <button class="btn btn-primary" id="att-form-btn" onclick="saveAttorney()">Add</button>
+              <button class="btn btn-cancel" id="att-cancel-btn" onclick="cancelEdit()" style="display:none">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clients -->
+      <div class="section">
+        <div class="section-header">Clients</div>
+        <div class="section-body">
+          <div id="clients-list"></div>
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <input id="cli-name" placeholder="Client name">
+              <input id="cli-company" placeholder="Company">
+            </div>
+            <div class="form-row">
+              <input id="cli-email" placeholder="Email">
+              <select id="cli-billing">
+                <option value="flat_fee">Flat Fee</option>
+                <option value="subscription">Subscription</option>
+                <option value="hourly">Hourly</option>
+              </select>
+              <button class="btn btn-primary" id="cli-form-btn" onclick="saveClient()">Add</button>
+              <button class="btn btn-cancel" id="cli-cancel-btn" onclick="cancelClientEdit()" style="display:none">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matters -->
+      <div class="section">
+        <div class="section-header">Matters</div>
+        <div class="section-body">
+          <div id="matters-list"></div>
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <input id="mat-title" placeholder="Matter title">
+              <select id="mat-client"><option value="">Select Client</option></select>
+            </div>
+            <div class="form-row">
+              <select id="mat-type">
+                <option value="business_formation">Business Formation</option>
+                <option value="contract_review">Contract Review</option>
+                <option value="litigation">Litigation</option>
+                <option value="employment">Employment</option>
+                <option value="ip">IP</option>
+                <option value="real_estate">Real Estate</option>
+                <option value="estate_planning">Estate Planning</option>
+                <option value="tax">Tax</option>
+                <option value="other">Other</option>
+              </select>
+              <input id="mat-fee" type="number" placeholder="Fee amount ($)">
+              <select id="mat-fee-type">
+                <option value="flat_fee">Flat Fee</option>
+                <option value="subscription_allocated">Subscription</option>
+                <option value="hourly">Hourly</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <input id="mat-code" placeholder="Matter Code (optional)">
+              <input id="mat-budgeted-hours" type="number" step="0.5" placeholder="Budgeted Hours">
+              <select id="mat-practice-area">
+                <option value="">Practice Area (optional)</option>
+                <option value="corporate">Corporate</option>
+                <option value="litigation">Litigation</option>
+                <option value="real_estate">Real Estate</option>
+                <option value="employment">Employment</option>
+                <option value="estate_planning">Estate Planning</option>
+                <option value="ip">IP</option>
+                <option value="tax">Tax</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <select id="mat-attorney"><option value="">Lead Attorney (optional)</option></select>
+              <button class="btn btn-primary" id="mat-form-btn" onclick="saveMatter()">Add</button>
+              <button class="btn btn-cancel" id="mat-cancel-btn" onclick="cancelMatterEdit()" style="display:none">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fee Schedules -->
+      <div class="section">
+        <div class="section-header">Fee Schedules</div>
+        <div class="section-body">
+          <div id="fee-schedules-list"></div>
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <select id="fs-type">
+                <option value="business_formation">Business Formation</option>
+                <option value="contract_review">Contract Review</option>
+                <option value="litigation">Litigation</option>
+                <option value="employment">Employment</option>
+                <option value="estate_planning">Estate Planning</option>
+                <option value="ip">IP</option>
+                <option value="real_estate">Real Estate</option>
+                <option value="tax">Tax</option>
+                <option value="other">Other</option>
+              </select>
+              <input id="fs-fee" type="number" placeholder="Default fee ($)">
+            </div>
+            <div class="form-row">
+              <select id="fs-fee-type">
+                <option value="flat_fee">Flat Fee</option>
+                <option value="subscription_allocated">Subscription</option>
+                <option value="hourly">Hourly</option>
+              </select>
+              <input id="fs-notes" placeholder="Notes (optional)">
+              <button class="btn btn-primary" onclick="saveFeeSchedule()">Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Cost Settings -->
+      <div class="section">
+        <div class="section-header">AI Cost Settings</div>
+        <div class="section-body">
+          <p style="font-size:13px;color:var(--slate);margin-bottom:10px">Cost charged per AI-processed activity (used in margin calculations).</p>
+          <div class="form-row">
+            <input id="ai-cost-rate" type="number" step="0.01" placeholder="AI cost per activity ($)">
+            <button class="btn btn-primary" onclick="saveAiCost()">Save</button>
+          </div>
+          <div id="ai-cost-status" style="font-size:12px;color:var(--slate);margin-top:4px"></div>
+        </div>
+      </div>
+
+      <!-- Attribution Rules -->
+      <div class="section">
+        <div class="section-header">Attribution Rules (Learned Patterns)</div>
+        <div class="section-body" id="rules-list">Loading...</div>
+      </div>
+
+      <!-- Reports -->
+      <div class="section">
+        <div class="section-header">Reports & Export</div>
+        <div class="section-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn-sm sync" onclick="sendDigest()">Send Weekly Digest</button>
+            <button class="btn-sm sync" onclick="exportCSV()">Export CSV</button>
+            <a href="/setup" class="btn-sm connect" style="text-decoration:none;text-align:center">Setup / API Keys</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <a href="/">Dashboard</a>
+    <a href="/matters">Matters</a>
+    <a href="/capture">Capture</a>
+    <a href="/review">Review</a>
+    <a href="/settings" class="active">Settings</a>
+  </nav>
+
+  <script>
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    }
+
+    let attorneyData = [];
+    let editingAttorneyId = null;
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type':'application/json', ...(opts.headers||{}) },
+      });
+      if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error || 'Failed');
+      return res.json();
+    }
+
+    async function loadIntegrations() {
+      try {
+        const { integrations } = await apiFetch('/api/settings/integrations');
+        const providers = ['google', 'highlevel', 'monday'];
+        const intMap = new Map(integrations.map(i => [i.provider, i]));
+
+        document.getElementById('integrations-list').innerHTML = providers.map(p => {
+          const int = intMap.get(p);
+          const status = int?.status || 'not connected';
+          const statusClass = status === 'connected' ? 'status-connected' : status === 'error' ? 'status-error' : 'status-pending';
+          const label = p === 'google' ? 'Google Workspace' : p === 'highlevel' ? 'HighLevel CRM' : 'monday.com';
+
+          return `<div class="integration-row">
+            <div>
+              <div class="integration-name">${esc(label)}</div>
+              <div class="integration-status ${statusClass}">${esc(status)}${int?.last_sync_at ? ' — last sync: ' + new Date(int.last_sync_at).toLocaleString() : ''}</div>
+              ${int?.error_message ? `<div style="font-size:11px;color:var(--red)">${esc(int.error_message)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:6px">
+              ${status === 'connected'
+                ? `<button class="btn-sm sync" onclick="triggerSync('${esc(p)}')">Sync Now</button>
+                   <button class="btn-sm disconnect" onclick="disconnect('${esc(p)}')">Disconnect</button>`
+                : `<button class="btn-sm connect" onclick="connect('${esc(p)}')">Connect</button>
+                   <a href="/setup" style="font-size:11px;color:var(--gold);margin-left:6px">Setup Keys</a>`
+              }
+            </div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        document.getElementById('integrations-list').innerHTML = '<p class="error-msg">Failed to load integrations.</p>';
+      }
+    }
+
+    async function connect(provider) {
+      if (provider === 'google') {
+        try {
+          const { auth_url } = await apiFetch('/api/setup/google/connect', { method: 'POST' });
+          window.open(auth_url, '_blank');
+        } catch (e) {
+          alert('Google not configured. Go to Setup page first to add your Google Client ID and Secret.');
+        }
+      } else {
+        alert(`Go to the Setup page to configure ${provider} API keys.`);
+      }
+    }
+
+    async function disconnect(provider) {
+      if (!confirm(`Disconnect ${provider}?`)) return;
+      await apiFetch(`/api/settings/integrations/${provider}`, { method: 'DELETE' });
+      loadIntegrations();
+    }
+
+    async function triggerSync(provider) {
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      try {
+        const result = await apiFetch(`/api/sync/${provider}`, { method: 'POST' });
+        alert(result.success ? 'Sync complete!' : `Sync failed: ${result.error}`);
+      } catch (e) {
+        alert('Sync failed: ' + e.message);
+      }
+      btn.disabled = false;
+      btn.textContent = 'Sync Now';
+      loadIntegrations();
+    }
+
+    async function loadAttorneys() {
+      try {
+        const { attorneys } = await apiFetch('/api/attorneys');
+        attorneyData = attorneys;
+        document.getElementById('attorneys-list').innerHTML = attorneys.length
+          ? attorneys.map((a, i) => `
+            <div class="attorney-card">
+              <div class="attorney-info">
+                <div class="name">${esc(a.name)}</div>
+                <div class="detail">${esc(a.role)} | ${esc(a.email)} | $${a.hourly_cost_rate}/hr</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span style="font-size:12px;color:${a.is_active ? 'var(--green)' : 'var(--red)'}">${a.is_active ? 'Active' : 'Inactive'}</span>
+                <button class="btn-sm sync" onclick="editAttorneyByIndex(${i})">Edit</button>
+                <button class="btn-sm disconnect" onclick="removeAttorneyByIndex(${i})">Remove</button>
+              </div>
+            </div>`).join('')
+          : '<p class="empty">No attorneys configured.</p>';
+      } catch (e) {
+        document.getElementById('attorneys-list').innerHTML = '<p class="error-msg">Failed to load attorneys.</p>';
+      }
+    }
+
+    function editAttorneyByIndex(index) {
+      const a = attorneyData[index];
+      if (!a) return;
+      editingAttorneyId = a.id;
+      document.getElementById('att-name').value = a.name;
+      document.getElementById('att-email').value = a.email;
+      document.getElementById('att-role').value = a.role;
+      document.getElementById('att-rate').value = a.hourly_cost_rate;
+      document.getElementById('att-form-btn').textContent = 'Save';
+      document.getElementById('att-cancel-btn').style.display = '';
+      document.getElementById('att-name').focus();
+    }
+
+    function cancelEdit() {
+      editingAttorneyId = null;
+      document.getElementById('att-name').value = '';
+      document.getElementById('att-email').value = '';
+      document.getElementById('att-rate').value = '';
+      document.getElementById('att-role').value = 'associate';
+      document.getElementById('att-form-btn').textContent = 'Add';
+      document.getElementById('att-cancel-btn').style.display = 'none';
+    }
+
+    async function removeAttorneyByIndex(index) {
+      const a = attorneyData[index];
+      if (!a) return;
+      if (!confirm(`Remove ${a.name}?`)) return;
+      try {
+        await apiFetch(`/api/attorneys/${a.id}`, { method: 'DELETE' });
+        loadAttorneys();
+      } catch (e) {
+        alert('Failed to remove: ' + e.message);
+      }
+    }
+
+    async function saveAttorney() {
+      const name = document.getElementById('att-name').value.trim();
+      const email = document.getElementById('att-email').value.trim();
+      const role = document.getElementById('att-role').value;
+      const rate = parseFloat(document.getElementById('att-rate').value);
+
+      if (!name) return alert('Name is required.');
+      if (!email || !email.includes('@')) return alert('Valid email is required.');
+      if (!rate || rate <= 0) return alert('Hourly rate must be greater than 0.');
+
+      try {
+        if (editingAttorneyId) {
+          await apiFetch(`/api/attorneys/${editingAttorneyId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ name, email, role, hourly_cost_rate: rate }),
+          });
+        } else {
+          await apiFetch('/api/attorneys', {
+            method: 'POST',
+            body: JSON.stringify({ name, email, role, hourly_cost_rate: rate }),
+          });
+        }
+        cancelEdit();
+        loadAttorneys();
+      } catch (e) {
+        alert('Failed to save: ' + e.message);
+      }
+    }
+
+    async function loadRules() {
+      try {
+        const { rules } = await apiFetch('/api/settings/rules');
+        document.getElementById('rules-list').innerHTML = rules.length
+          ? rules.map(r => `
+            <div class="rule-row">
+              <div>
+                <span class="rule-pattern">${esc(r.rule_type)}: ${esc(r.match_value)}</span>
+                <span style="color:var(--slate);font-size:12px"> → ${esc(r.client_name || 'Unknown')} (applied ${r.times_applied}x)</span>
+              </div>
+              <button class="btn-sm disconnect" onclick="deleteRule('${esc(r.id)}')">Delete</button>
+            </div>`).join('')
+          : '<p class="empty">No attribution rules yet. Rules are learned from corrections in the review page.</p>';
+      } catch (e) {
+        document.getElementById('rules-list').innerHTML = '<p class="error-msg">Failed to load rules.</p>';
+      }
+    }
+
+    async function deleteRule(id) {
+      try {
+        await apiFetch(`/api/settings/rules/${id}`, { method: 'DELETE' });
+        loadRules();
+      } catch (e) {
+        alert('Failed to delete rule: ' + e.message);
+      }
+    }
+
+    async function sendDigest() {
+      try {
+        const result = await apiFetch('/api/reports/send-digest', { method: 'POST' });
+        alert(result.success ? 'Digest sent!' : `Failed: ${result.error}`);
+      } catch (e) {
+        alert('Failed to send digest: ' + e.message);
+      }
+    }
+
+    function exportCSV() {
+      const month = prompt('Export month (YYYY-MM):', new Date().toISOString().slice(0, 7));
+      if (!month) return;
+      window.open(`/api/reports/export?month=${month}`, '_blank');
+    }
+
+    // ---- Client Management ----
+    let clientData = [];
+    let editingClientId = null;
+
+    async function loadClients() {
+      try {
+        const { clients: cls } = await apiFetch('/api/clients');
+        clientData = cls;
+        document.getElementById('clients-list').innerHTML = cls.length
+          ? cls.map((c, i) => `
+            <div class="attorney-card">
+              <div class="attorney-info">
+                <div class="name">${esc(c.name)}${c.company ? ' — ' + esc(c.company) : ''}</div>
+                <div class="detail">${esc(c.billing_type)} | ${esc(c.email || 'no email')} | $${(c.lifetime_revenue || 0).toLocaleString()} lifetime</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span style="font-size:12px;color:${c.status === 'active' ? 'var(--green)' : 'var(--red)'}">${c.status === 'active' ? 'Active' : 'Inactive'}</span>
+                <button class="btn-sm sync" onclick="editClientByIndex(${i})">Edit</button>
+                <button class="btn-sm ${c.status === 'active' ? 'disconnect' : 'connect'}" onclick="toggleClientStatus(${i})">${c.status === 'active' ? 'Deactivate' : 'Activate'}</button>
+              </div>
+            </div>`).join('')
+          : '<p class="empty">No clients yet.</p>';
+
+        // Update matter form client dropdown
+        const matCliSel = document.getElementById('mat-client');
+        matCliSel.innerHTML = '<option value="">Select Client</option>' +
+          cls.filter(c => c.status === 'active').map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+      } catch (e) {
+        document.getElementById('clients-list').innerHTML = '<p class="error-msg">Failed to load clients.</p>';
+      }
+    }
+
+    function editClientByIndex(i) {
+      const c = clientData[i];
+      if (!c) return;
+      editingClientId = c.id;
+      document.getElementById('cli-name').value = c.name;
+      document.getElementById('cli-company').value = c.company || '';
+      document.getElementById('cli-email').value = c.email || '';
+      document.getElementById('cli-billing').value = c.billing_type;
+      document.getElementById('cli-form-btn').textContent = 'Save';
+      document.getElementById('cli-cancel-btn').style.display = '';
+      document.getElementById('cli-name').focus();
+    }
+
+    function cancelClientEdit() {
+      editingClientId = null;
+      document.getElementById('cli-name').value = '';
+      document.getElementById('cli-company').value = '';
+      document.getElementById('cli-email').value = '';
+      document.getElementById('cli-billing').value = 'flat_fee';
+      document.getElementById('cli-form-btn').textContent = 'Add';
+      document.getElementById('cli-cancel-btn').style.display = 'none';
+    }
+
+    async function toggleClientStatus(i) {
+      const c = clientData[i];
+      if (!c) return;
+      const newStatus = c.status === 'active' ? 'inactive' : 'active';
+      try {
+        await apiFetch('/api/clients/' + c.id, {
+          method: 'PUT',
+          body: JSON.stringify({ status: newStatus }),
+        });
+        loadClients();
+      } catch (e) {
+        alert('Failed: ' + e.message);
+      }
+    }
+
+    async function saveClient() {
+      const name = document.getElementById('cli-name').value.trim();
+      const company = document.getElementById('cli-company').value.trim();
+      const email = document.getElementById('cli-email').value.trim();
+      const billing_type = document.getElementById('cli-billing').value;
+      if (!name) return alert('Name is required.');
+
+      try {
+        if (editingClientId) {
+          await apiFetch('/api/clients/' + editingClientId, {
+            method: 'PUT',
+            body: JSON.stringify({ name, company: company || null, email: email || null, billing_type }),
+          });
+        } else {
+          await apiFetch('/api/clients', {
+            method: 'POST',
+            body: JSON.stringify({ name, company: company || null, email: email || null, billing_type }),
+          });
+        }
+        cancelClientEdit();
+        loadClients();
+      } catch (e) {
+        alert('Failed to save: ' + e.message);
+      }
+    }
+
+    // ---- Matter Management ----
+    let matterData = [];
+    let editingMatterId = null;
+
+    async function loadMatters() {
+      try {
+        const { matters: mats } = await apiFetch('/api/matters');
+        matterData = mats;
+        document.getElementById('matters-list').innerHTML = mats.length
+          ? mats.map((m, i) => `
+            <div class="attorney-card">
+              <div class="attorney-info">
+                <div class="name">${esc(m.title)}</div>
+                <div class="detail">${esc(m.client_name)} | ${esc(m.matter_type)} | ${m.fee_amount ? '$' + m.fee_amount.toLocaleString() : '—'} ${esc(m.fee_type)} | ${esc(m.attorney_name || 'Unassigned')}</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span style="font-size:12px;color:${m.status === 'active' ? 'var(--green)' : 'var(--red)'}">${esc(m.status)}</span>
+                <button class="btn-sm sync" onclick="editMatterByIndex(${i})">Edit</button>
+              </div>
+            </div>`).join('')
+          : '<p class="empty">No matters yet.</p>';
+      } catch (e) {
+        document.getElementById('matters-list').innerHTML = '<p class="error-msg">Failed to load matters.</p>';
+      }
+    }
+
+    function editMatterByIndex(i) {
+      const m = matterData[i];
+      if (!m) return;
+      editingMatterId = m.id;
+      document.getElementById('mat-title').value = m.title;
+      document.getElementById('mat-client').value = m.client_id;
+      document.getElementById('mat-type').value = m.matter_type;
+      document.getElementById('mat-fee').value = m.fee_amount || '';
+      document.getElementById('mat-fee-type').value = m.fee_type;
+      document.getElementById('mat-attorney').value = m.assigned_attorney_id || '';
+      document.getElementById('mat-code').value = m.matter_code || '';
+      document.getElementById('mat-budgeted-hours').value = m.budgeted_hours || '';
+      document.getElementById('mat-practice-area').value = m.practice_area || '';
+      document.getElementById('mat-form-btn').textContent = 'Save';
+      document.getElementById('mat-cancel-btn').style.display = '';
+      document.getElementById('mat-title').focus();
+    }
+
+    function cancelMatterEdit() {
+      editingMatterId = null;
+      document.getElementById('mat-title').value = '';
+      document.getElementById('mat-client').value = '';
+      document.getElementById('mat-type').value = 'business_formation';
+      document.getElementById('mat-fee').value = '';
+      document.getElementById('mat-fee-type').value = 'flat_fee';
+      document.getElementById('mat-attorney').value = '';
+      document.getElementById('mat-code').value = '';
+      document.getElementById('mat-budgeted-hours').value = '';
+      document.getElementById('mat-practice-area').value = '';
+      document.getElementById('mat-form-btn').textContent = 'Add';
+      document.getElementById('mat-cancel-btn').style.display = 'none';
+    }
+
+    async function saveMatter() {
+      const title = document.getElementById('mat-title').value.trim();
+      const client_id = document.getElementById('mat-client').value;
+      const matter_type = document.getElementById('mat-type').value;
+      const fee_amount = parseFloat(document.getElementById('mat-fee').value) || null;
+      const fee_type = document.getElementById('mat-fee-type').value;
+      const assigned_attorney_id = document.getElementById('mat-attorney').value || null;
+      const matter_code = document.getElementById('mat-code').value.trim() || null;
+      const budgeted_hours = parseFloat(document.getElementById('mat-budgeted-hours').value) || null;
+      const practice_area = document.getElementById('mat-practice-area').value || null;
+
+      if (!title) return alert('Title is required.');
+      if (!client_id) return alert('Client is required.');
+
+      try {
+        if (editingMatterId) {
+          await apiFetch('/api/matters/' + editingMatterId, {
+            method: 'PUT',
+            body: JSON.stringify({ title, matter_type, fee_amount, fee_type, assigned_attorney_id, matter_code, budgeted_hours, practice_area }),
+          });
+        } else {
+          await apiFetch('/api/matters', {
+            method: 'POST',
+            body: JSON.stringify({ title, client_id, matter_type, fee_amount, fee_type, assigned_attorney_id, matter_code, budgeted_hours, practice_area }),
+          });
+        }
+        cancelMatterEdit();
+        loadMatters();
+      } catch (e) {
+        alert('Failed to save: ' + e.message);
+      }
+    }
+
+    // ---- Fee Schedules ----
+    async function loadFeeSchedules() {
+      try {
+        const { fee_schedules } = await apiFetch('/api/fee-schedules');
+        document.getElementById('fee-schedules-list').innerHTML = fee_schedules.length
+          ? fee_schedules.map(fs => `
+            <div class="attorney-card">
+              <div class="attorney-info">
+                <div class="name">${esc(fs.matter_type)}</div>
+                <div class="detail">${fs.default_fee_amount ? '$' + fs.default_fee_amount.toLocaleString() : '—'} ${esc(fs.fee_type)} ${fs.notes ? '| ' + esc(fs.notes) : ''}</div>
+              </div>
+              <button class="btn-sm disconnect" onclick="deleteFeeSchedule('${esc(fs.id)}')">Delete</button>
+            </div>`).join('')
+          : '<p class="empty">No fee schedules configured.</p>';
+      } catch { document.getElementById('fee-schedules-list').innerHTML = '<p class="error-msg">Failed to load fee schedules.</p>'; }
+    }
+
+    async function saveFeeSchedule() {
+      const matter_type = document.getElementById('fs-type').value;
+      const default_fee_amount = parseFloat(document.getElementById('fs-fee').value) || null;
+      const fee_type = document.getElementById('fs-fee-type').value;
+      const notes = document.getElementById('fs-notes').value.trim() || null;
+      try {
+        await apiFetch('/api/fee-schedules', { method:'POST', body:JSON.stringify({matter_type, default_fee_amount, fee_type, notes}) });
+        document.getElementById('fs-fee').value = '';
+        document.getElementById('fs-notes').value = '';
+        loadFeeSchedules();
+      } catch(e) { alert('Failed: ' + e.message); }
+    }
+
+    async function deleteFeeSchedule(id) {
+      if (!confirm('Delete this fee schedule?')) return;
+      try {
+        await apiFetch('/api/fee-schedules/' + id, { method:'DELETE' });
+        loadFeeSchedules();
+      } catch(e) { alert('Failed: ' + e.message); }
+    }
+
+    // ---- AI Cost Settings ----
+    async function loadAiCost() {
+      try {
+        const { ai_cost_rate } = await apiFetch('/api/settings/ai-cost');
+        document.getElementById('ai-cost-rate').value = ai_cost_rate;
+        document.getElementById('ai-cost-status').textContent = 'Current rate: $' + ai_cost_rate + ' per activity';
+      } catch {}
+    }
+
+    async function saveAiCost() {
+      const rate = parseFloat(document.getElementById('ai-cost-rate').value);
+      if (isNaN(rate) || rate < 0) return alert('Enter a valid rate');
+      try {
+        await apiFetch('/api/settings/ai-cost', { method:'PUT', body:JSON.stringify({ai_cost_rate: rate}) });
+        document.getElementById('ai-cost-status').textContent = 'Saved. Current rate: $' + rate + ' per activity';
+      } catch(e) { alert('Failed: ' + e.message); }
+    }
+
+    // Populate attorney dropdown for matter form
+    async function populateMatterAttorneyDropdown() {
+      try {
+        const { attorneys } = await apiFetch('/api/attorneys');
+        const sel = document.getElementById('mat-attorney');
+        sel.innerHTML = '<option value="">Lead Attorney (optional)</option>' +
+          attorneys.map(a => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('');
+      } catch {}
+    }
+
+    loadIntegrations();
+    loadAttorneys();
+    loadClients();
+    loadMatters();
+    loadRules();
+    loadFeeSchedules();
+    loadAiCost();
+    populateMatterAttorneyDropdown();
+  </script>
+</body>
+</html>

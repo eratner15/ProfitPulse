@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Capture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header { background:var(--white); border-bottom:1px solid var(--border); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; }
+    .header h1 { font-size:18px; font-weight:600; letter-spacing:-0.02em; }
+    .header .back { color:var(--gold); text-decoration:none; font-weight:500; font-size:14px; }
+
+    .main { padding:20px; max-width:600px; margin:0 auto; }
+    .form-group { margin-bottom:16px; }
+    label { display:block; font-size:13px; font-weight:500; color:var(--slate); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+
+    select, .date-input {
+      width:100%; padding:12px; border:1px solid var(--border); background:var(--white);
+      font-family:var(--font-body); font-size:16px; color:var(--ink); appearance:none; border-radius:2px;
+    }
+    textarea {
+      width:100%; min-height:100px; padding:16px; border:1px solid var(--border); background:var(--white);
+      font-family:var(--font-body); font-size:16px; line-height:1.5; color:var(--ink); resize:vertical; border-radius:2px;
+    }
+    textarea::placeholder { color:#999; }
+    textarea:focus, select:focus { outline:none; border-color:var(--gold); }
+
+    .textarea-helper { font-size:12px; color:var(--slate); margin-top:4px; display:flex; justify-content:space-between; }
+    .textarea-helper .tip { font-style:italic; }
+
+    .tabs { display:flex; border-bottom:2px solid var(--border); margin-bottom:16px; }
+    .tab { flex:1; padding:12px; text-align:center; font-size:14px; font-weight:600; cursor:pointer; color:var(--slate); border-bottom:2px solid transparent; margin-bottom:-2px; }
+    .tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+
+    .upload-zone {
+      border:2px dashed var(--border); padding:40px 20px; text-align:center; cursor:pointer;
+      background:var(--white); border-radius:2px; transition:border-color 0.15s;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color:var(--gold); }
+    .upload-zone input { display:none; }
+    .upload-zone .icon { font-size:36px; margin-bottom:8px; }
+    .upload-zone .label { font-size:14px; color:var(--slate); }
+    .upload-zone .sublabel { font-size:12px; color:#999; margin-top:4px; }
+    .upload-zone .file-name { font-size:14px; font-weight:600; color:var(--ink); margin-top:8px; }
+
+    .btn { width:100%; padding:16px; font-family:var(--font-body); font-size:16px; font-weight:600; border:none; cursor:pointer; border-radius:2px; transition:opacity 0.15s; }
+    .btn:active { opacity:0.85; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn-primary { background:var(--ink); color:var(--white); }
+    .btn-clear { background:var(--white); color:var(--gold); border:1px solid var(--gold); margin-top:10px; }
+
+    .results { margin-top:24px; }
+    .results h2 { font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--slate); margin-bottom:12px; }
+
+    .activity-card { background:var(--white); border:1px solid var(--border); padding:14px 16px; margin-bottom:8px; border-radius:2px; }
+    .activity-card .client-attr { font-size:13px; font-weight:600; color:var(--gold); margin-bottom:4px; }
+    .activity-card .top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .confidence-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .confidence-dot.high { background:var(--green); }
+    .confidence-dot.medium { background:var(--amber); }
+    .confidence-dot.low { background:var(--red); }
+    .activity-card .desc { font-size:15px; font-weight:500; }
+    .activity-card .meta { font-size:13px; color:var(--slate); font-family:var(--font-data); display:flex; gap:12px; flex-wrap:wrap; }
+    .activity-card .reasoning { font-size:12px; color:var(--slate); margin-top:6px; font-style:italic; }
+
+    .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:var(--white); border-radius:50%; animation:spin 0.6s linear infinite; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    .status-msg { text-align:center; padding:12px; font-size:14px; border-radius:2px; margin-top:12px; }
+    .status-msg.success { background:#e8f5e9; color:var(--green); }
+    .status-msg.error { background:#ffebee; color:var(--red); }
+    .status-msg a { color:var(--green); font-weight:600; text-decoration:none; }
+    .status-msg a:hover { text-decoration:underline; }
+
+    .nav-bar { position:fixed; bottom:0; left:0; right:0; background:var(--white); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:10px 0 max(10px, env(safe-area-inset-bottom)); }
+    .nav-bar a { text-decoration:none; color:var(--slate); font-size:12px; font-weight:500; text-align:center; padding:4px 12px; }
+    .nav-bar a.active { color:var(--gold); }
+    .content-wrapper { padding-bottom:70px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="/" class="back">Dashboard</a>
+    <h1>Quick Capture</h1>
+    <div style="width:70px"></div>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main">
+      <div class="form-group">
+        <label>Attorney</label>
+        <select id="attorney-select"><option value="">Loading...</option></select>
+      </div>
+      <div id="attorney-context" style="display:none;padding:10px 12px;background:var(--parchment);border:1px solid var(--border);margin-bottom:16px;font-size:13px;border-radius:2px">
+        <span id="ctx-role" style="font-weight:600"></span>
+        <span style="margin:0 6px;color:var(--border)">|</span>
+        <span id="ctx-rate" style="font-family:var(--font-data)"></span>
+        <span style="margin:0 6px;color:var(--border)">|</span>
+        <span id="ctx-matters" style="font-family:var(--font-data)"></span>
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="date-input" class="date-input">
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('text')">Brain Dump</div>
+        <div class="tab" onclick="switchTab('upload')">Upload File</div>
+      </div>
+
+      <div class="tab-content active" id="tab-text">
+        <div class="form-group">
+          <textarea id="capture-text" placeholder="e.g., Spent 2 hours on the Rodriguez NDA, 30 min call with Garcia about entity formation, and handled Thompson emails"></textarea>
+          <div class="textarea-helper">
+            <span class="tip">Tip: Include client names, durations, and activity types for best results.</span>
+            <span id="word-count">0 words</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="process-btn" onclick="processText()" disabled>Process</button>
+      </div>
+
+      <div class="tab-content" id="tab-upload">
+        <div class="form-group">
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <input type="file" id="file-input" accept="image/*,.pdf,.csv,.txt,.xlsx,.docx" onchange="handleFile(this)">
+            <div class="icon">&#128196;</div>
+            <div class="label">Tap to upload or drag & drop</div>
+            <div class="sublabel">Images, PDFs, CSV, text files — AI will extract activities</div>
+            <div class="file-name" id="file-name"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="upload-btn" onclick="processUpload()" disabled>Process File</button>
+      </div>
+
+      <div class="results" id="results" style="display:none">
+        <h2>Parsed Activities</h2>
+        <div id="activity-list"></div>
+        <button class="btn btn-clear" id="clear-btn" onclick="clearAndCaptureMore()">Clear & Capture More</button>
+      </div>
+
+      <div id="status" style="display:none"></div>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <a href="/">Dashboard</a>
+    <a href="/matters">Matters</a>
+    <a href="/capture" class="active">Capture</a>
+    <a href="/review">Review</a>
+    <a href="/settings">Settings</a>
+  </nav>
+
+  <script>
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    }
+
+    let attorneys = [];
+    let clientMap = {};
+    let selectedFile = null;
+
+    document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+
+    // Word count and process button state
+    const captureText = document.getElementById('capture-text');
+    const processBtn = document.getElementById('process-btn');
+
+    captureText.addEventListener('input', () => {
+      const text = captureText.value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('word-count').textContent = words + ' word' + (words !== 1 ? 's' : '');
+      updateProcessBtn();
+    });
+
+    function updateProcessBtn() {
+      const hasText = captureText.value.trim().length > 0;
+      const hasAttorney = document.getElementById('attorney-select').value !== '';
+      processBtn.disabled = !(hasText && hasAttorney);
+    }
+
+    document.getElementById('attorney-select').addEventListener('change', function() {
+      const att = attorneys.find(a => a.id === this.value);
+      const ctx = document.getElementById('attorney-context');
+      if (att) {
+        ctx.style.display = 'block';
+        document.getElementById('ctx-role').textContent = att.role;
+        document.getElementById('ctx-rate').textContent = '$' + att.hourly_cost_rate + '/hr';
+        document.getElementById('ctx-matters').textContent = (att.active_matter_count || 0) + ' active matters';
+      } else {
+        ctx.style.display = 'none';
+      }
+      updateProcessBtn();
+    });
+
+    // Tab switching
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.tab-content#tab-${tab}`).classList.add('active');
+      document.querySelectorAll('.tab')[tab === 'text' ? 0 : 1].classList.add('active');
+    }
+
+    // Drag and drop
+    const zone = document.getElementById('upload-zone');
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault(); zone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        document.getElementById('file-input').files = e.dataTransfer.files;
+        handleFile(document.getElementById('file-input'));
+      }
+    });
+
+    function handleFile(input) {
+      selectedFile = input.files[0];
+      if (selectedFile) {
+        document.getElementById('file-name').textContent = selectedFile.name + ' (' + (selectedFile.size / 1024).toFixed(1) + ' KB)';
+        document.getElementById('upload-btn').disabled = !document.getElementById('attorney-select').value;
+      }
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { ...(opts.headers || {}) },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Request failed' }));
+        throw new Error(err.error || 'Request failed');
+      }
+      return res.json();
+    }
+
+    async function loadAttorneys() {
+      const sel = document.getElementById('attorney-select');
+      try {
+        const data = await apiFetch('/api/attorneys', { headers: { 'Content-Type': 'application/json' } });
+        attorneys = data.attorneys;
+        sel.innerHTML = '<option value="">Select attorney...</option>' +
+          attorneys.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.role)})</option>`).join('');
+      } catch (e) {
+        console.error('Failed to load attorneys:', e);
+        sel.innerHTML = '<option value="">Failed to load attorneys</option>';
+        sel.insertAdjacentHTML('afterend',
+          '<div style="margin-top:4px"><button class="btn-sm" onclick="loadAttorneys()" style="font-size:12px;color:var(--gold);cursor:pointer;background:none;border:1px solid var(--gold);padding:4px 10px;border-radius:2px">Retry</button></div>');
+      }
+    }
+
+    async function loadClients() {
+      try {
+        const data = await apiFetch('/api/clients', { headers: { 'Content-Type': 'application/json' } });
+        clientMap = {};
+        for (const c of data.clients) {
+          clientMap[c.id] = c.name + (c.company ? ' (' + c.company + ')' : '');
+        }
+      } catch (e) { console.error('Failed to load clients:', e); }
+    }
+
+    async function processText() {
+      const text = document.getElementById('capture-text').value.trim();
+      const attorneyId = document.getElementById('attorney-select').value;
+      const date = document.getElementById('date-input').value;
+      if (!text || !attorneyId) return;
+
+      const btn = document.getElementById('process-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Processing...';
+      hideStatus();
+
+      try {
+        const data = await apiFetch('/api/capture', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, attorney_id: attorneyId, date: date || undefined }),
+        });
+        renderResults(data.activities);
+        showStatus('success', `Parsed ${data.activities.length} activities — saved and ready for review. <a href="/review">Go to Review &rarr;</a>`);
+      } catch (e) {
+        showStatus('error', esc(e.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Process';
+        updateProcessBtn();
+      }
+    }
+
+    async function processUpload() {
+      if (!selectedFile) return;
+      const attorneyId = document.getElementById('attorney-select').value;
+      if (!attorneyId) return;
+      const date = document.getElementById('date-input').value;
+
+      const btn = document.getElementById('upload-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Extracting...';
+      hideStatus();
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('attorney_id', attorneyId);
+      formData.append('date', date);
+
+      try {
+        const res = await fetch('/api/capture/upload', {
+          method: 'POST',
+          headers: {},
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        renderResults(data.activities);
+        showStatus('success', `Extracted ${data.activities.length} activities from ${esc(selectedFile.name)}. <a href="/review">Go to Review &rarr;</a>`);
+      } catch (e) {
+        showStatus('error', esc(e.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Process File';
+      }
+    }
+
+    function renderResults(activities) {
+      const container = document.getElementById('activity-list');
+      let html = '<table style="width:100%;border-collapse:collapse;background:var(--white);border:1px solid var(--border)">' +
+        '<thead><tr style="background:var(--parchment)">' +
+        '<th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)"><input type="checkbox" id="select-all" onchange="toggleSelectAll(this.checked)"></th>' +
+        '<th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Summary</th>' +
+        '<th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Client</th>' +
+        '<th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Matter</th>' +
+        '<th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Type</th>' +
+        '<th style="text-align:right;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Duration</th>' +
+        '<th style="text-align:center;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--slate);font-weight:600;border-bottom:2px solid var(--border)">Conf</th>' +
+        '</tr></thead><tbody>';
+
+      activities.forEach((a, i) => {
+        const clientLabel = a.client_id && clientMap[a.client_id] ? clientMap[a.client_id] : 'Unattributed';
+        html += '<tr style="border-bottom:1px solid var(--border)">' +
+          '<td style="padding:8px 10px"><input type="checkbox" class="activity-cb" data-index="' + i + '" checked></td>' +
+          '<td style="padding:8px 10px;font-size:13px">' + esc(a.description) + '</td>' +
+          '<td style="padding:8px 10px;font-size:13px;color:var(--gold);font-weight:500">' + esc(clientLabel) + '</td>' +
+          '<td style="padding:8px 10px;font-size:12px">' + esc(a.matter_title || '—') + '</td>' +
+          '<td style="padding:8px 10px;font-size:12px">' + esc(a.activity_type) + '</td>' +
+          '<td style="padding:8px 10px;font-size:12px;text-align:right;font-family:var(--font-data)">' + a.duration_minutes + 'm</td>' +
+          '<td style="padding:8px 10px;text-align:center"><span class="confidence-dot ' + esc(a.confidence) + '"></span></td>' +
+          '</tr>';
+        if (a.reasoning) {
+          html += '<tr style="border-bottom:1px solid var(--border)"><td></td><td colspan="6" style="padding:4px 10px 8px;font-size:11px;color:var(--slate);font-style:italic">Why: ' + esc(a.reasoning) + '</td></tr>';
+        }
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+      document.getElementById('results').style.display = 'block';
+    }
+
+    function toggleSelectAll(checked) {
+      document.querySelectorAll('.activity-cb').forEach(cb => cb.checked = checked);
+    }
+
+    function clearAndCaptureMore() {
+      document.getElementById('capture-text').value = '';
+      document.getElementById('word-count').textContent = '0 words';
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('activity-list').innerHTML = '';
+      hideStatus();
+      updateProcessBtn();
+      captureText.focus();
+    }
+
+    function showStatus(type, msg) {
+      const el = document.getElementById('status');
+      el.className = 'status-msg ' + type;
+      el.innerHTML = msg;
+      el.style.display = 'block';
+    }
+    function hideStatus() { document.getElementById('status').style.display = 'none'; }
+
+    loadAttorneys();
+    loadClients();
+  </script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Review</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:16px 20px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .header h1 { font-size:18px; font-weight:600; letter-spacing:-0.02em; }
+
+    .controls {
+      padding:12px 20px; background:var(--white); border-bottom:1px solid var(--border);
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .controls input, .controls select {
+      padding:8px 12px; border:1px solid var(--border); background:var(--white);
+      font-family:var(--font-body); font-size:14px; border-radius:2px;
+    }
+
+    .summary-bar {
+      padding:12px 20px; background:var(--parchment);
+      display:flex; gap:20px; flex-wrap:wrap; font-size:13px; color:var(--slate);
+      font-family:var(--font-data); border-bottom:1px solid var(--border);
+    }
+    .summary-bar strong { color:var(--ink); }
+
+    .main { padding:12px 20px; max-width:800px; margin:0 auto; }
+
+    .client-group { margin-bottom:20px; }
+    .client-group-header {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 0; border-bottom:1px solid var(--border); margin-bottom:8px;
+    }
+    .client-group-header h3 { font-size:15px; font-weight:600; }
+    .client-group-header .stats {
+      font-size:12px; color:var(--slate); font-family:var(--font-data);
+    }
+
+    .activity-row {
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+      background:var(--white); border:1px solid var(--border); margin-bottom:4px;
+      border-radius:2px; transition:opacity 0.2s;
+    }
+    .activity-row.approved { opacity:0.6; }
+
+    .conf-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .conf-dot.high { background:var(--green); }
+    .conf-dot.medium { background:var(--amber); }
+    .conf-dot.low { background:var(--red); }
+
+    .activity-info { flex:1; min-width:0; }
+    .activity-desc { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .activity-meta { font-size:12px; color:var(--slate); font-family:var(--font-data); margin-top:2px; }
+
+    .activity-actions { display:flex; gap:6px; flex-shrink:0; }
+    .act-btn {
+      padding:6px 12px; font-size:12px; font-weight:600; border:1px solid var(--border);
+      background:var(--white); cursor:pointer; border-radius:2px; font-family:var(--font-body);
+    }
+    .act-btn:active { opacity:0.8; }
+    .act-btn.approve { color:var(--green); border-color:var(--green); }
+    .act-btn.reject { color:var(--red); border-color:var(--red); }
+    .act-btn.reassign { color:var(--amber); border-color:var(--amber); }
+    .act-btn.nonwork { color:var(--slate); border-color:var(--slate); }
+
+    .bottom-bar {
+      position:fixed; bottom:50px; left:0; right:0; padding:12px 20px;
+      background:var(--white); border-top:1px solid var(--border);
+      max-width:800px; margin:0 auto;
+    }
+    .btn-approve-all {
+      width:100%; padding:14px; background:var(--green); color:var(--white);
+      font-size:15px; font-weight:600; border:none; cursor:pointer; border-radius:2px;
+      font-family:var(--font-body);
+    }
+    .btn-approve-all:disabled { opacity:0.5; cursor:not-allowed; }
+
+    .nav-bar {
+      position:fixed; bottom:0; left:0; right:0; background:var(--white);
+      border-top:1px solid var(--border); display:flex; justify-content:space-around;
+      padding:10px 0 max(10px, env(safe-area-inset-bottom));
+    }
+    .nav-bar a {
+      text-decoration:none; color:var(--slate); font-size:12px; font-weight:500;
+      text-align:center; padding:4px 12px;
+    }
+    .nav-bar a.active { color:var(--gold); }
+
+    .content-wrapper { padding-bottom:120px; }
+
+    .modal-overlay {
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100;
+      align-items:center; justify-content:center;
+    }
+    .modal-overlay.show { display:flex; }
+    .modal {
+      background:var(--white); padding:24px; width:90%; max-width:400px;
+      border:1px solid var(--border); border-radius:2px;
+    }
+    .modal h3 { margin-bottom:16px; font-size:16px; }
+    .modal select, .modal button { width:100%; margin-bottom:10px; padding:12px;
+      font-family:var(--font-body); font-size:14px; border:1px solid var(--border);
+      border-radius:2px; }
+    .modal .btn-save { background:var(--ink); color:var(--white); border:none; cursor:pointer; font-weight:600; }
+    .modal .btn-cancel { background:var(--white); cursor:pointer; }
+
+    .error-msg { text-align:center; color:var(--red); padding:20px; font-size:14px; }
+
+    @media (max-width: 600px) {
+      .activity-row { flex-wrap:wrap; gap:6px; padding:10px; }
+      .activity-actions { width:100%; justify-content:flex-end; margin-top:4px; }
+      .activity-desc { white-space:normal; font-size:13px; }
+      .controls { padding:10px 12px; }
+      .main { padding:10px 12px; }
+      .client-group-header { flex-direction:column; align-items:flex-start; gap:2px; }
+      .bottom-bar { padding:10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="/" style="color:var(--gold);text-decoration:none;font-weight:500;font-size:14px">Dashboard</a>
+    <h1>Daily Review</h1>
+    <div style="width:70px"></div>
+  </div>
+
+  <div class="controls">
+    <input type="date" id="date-input">
+    <select id="attorney-filter">
+      <option value="">All Attorneys</option>
+    </select>
+    <button class="act-btn" onclick="loadReview()" style="padding:8px 16px">Load</button>
+    <span style="font-size:12px;color:var(--slate);margin-left:auto">Group by:</span>
+    <select id="group-by" style="padding:6px 10px;border:1px solid var(--border);font-family:var(--font-body);font-size:13px;border-radius:2px">
+      <option value="client">Client</option>
+      <option value="matter">Matter</option>
+      <option value="attorney">Attorney</option>
+    </select>
+  </div>
+
+  <div class="summary-bar" id="summary-bar">
+    <span>Loading...</span>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main" id="activity-container"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn-approve-all" id="approve-all-btn" onclick="approveAllHigh()">
+      Approve All High Confidence
+    </button>
+  </div>
+
+  <div class="modal-overlay" id="reassign-modal">
+    <div class="modal">
+      <h3>Reassign Activity</h3>
+      <select id="reassign-client"></select>
+      <select id="reassign-matter"></select>
+      <div id="new-matter-section" style="display:none;border-top:1px solid var(--border);padding-top:10px;margin-top:6px">
+        <input id="new-mat-title" placeholder="Matter title" style="width:100%;padding:10px;border:1px solid var(--border);font-family:var(--font-body);font-size:14px;border-radius:2px;margin-bottom:8px">
+        <select id="new-mat-type" style="width:100%;padding:10px;border:1px solid var(--border);font-family:var(--font-body);font-size:14px;border-radius:2px;margin-bottom:8px">
+          <option value="business_formation">Business Formation</option>
+          <option value="contract_review">Contract Review</option>
+          <option value="litigation">Litigation</option>
+          <option value="employment">Employment</option>
+          <option value="estate_planning">Estate Planning</option>
+          <option value="other">Other</option>
+        </select>
+        <input id="new-mat-fee" type="number" placeholder="Fee amount ($)" style="width:100%;padding:10px;border:1px solid var(--border);font-family:var(--font-body);font-size:14px;border-radius:2px;margin-bottom:8px">
+      </div>
+      <button class="btn-cancel" onclick="toggleNewMatter()" id="new-matter-toggle" style="font-size:12px;padding:6px;margin-bottom:10px">+ Create New Matter</button>
+      <button class="btn-save" onclick="submitReassign()">Save</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <a href="/">Dashboard</a>
+    <a href="/matters">Matters</a>
+    <a href="/capture">Capture</a>
+    <a href="/review" class="active">Review</a>
+    <a href="/settings">Settings</a>
+  </nav>
+
+  <script>
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    }
+
+    let clients = [], matters = [], currentReassignId = null, lastGrouped = {};
+
+    // Default date set after init (uses most recent activity date)
+    document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type':'application/json', ...(opts.headers||{}) },
+      });
+      if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error || 'Failed');
+      return res.json();
+    }
+
+    async function init() {
+      try {
+        const [attData, cliData, matData, recentData] = await Promise.all([
+          apiFetch('/api/attorneys'),
+          apiFetch('/api/clients'),
+          apiFetch('/api/matters'),
+          apiFetch('/api/review/latest-date').catch(() => null),
+        ]);
+
+        // Default to most recent activity date if available
+        if (recentData?.date) {
+          document.getElementById('date-input').value = recentData.date;
+        }
+
+        const sel = document.getElementById('attorney-filter');
+        attData.attorneys.forEach(a => {
+          sel.innerHTML += `<option value="${esc(a.id)}">${esc(a.name)}</option>`;
+        });
+
+        clients = cliData.clients;
+        matters = matData.matters;
+
+        const rSel = document.getElementById('reassign-client');
+        rSel.innerHTML = '<option value="">Select Client</option>' +
+          clients.map(c => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.company || '')}</option>`).join('');
+
+        loadReview();
+      } catch (e) {
+        document.getElementById('summary-bar').innerHTML = '<span class="error-msg">Failed to load. Failed to load data. Please refresh.</span>';
+      }
+    }
+
+    function updateMatterDropdown(clientId) {
+      const mSel = document.getElementById('reassign-matter');
+      const filtered = matters.filter(m => m.client_id === clientId);
+      mSel.innerHTML = '<option value="">Select Matter</option>' +
+        filtered.map(m => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('');
+    }
+
+    document.getElementById('reassign-client')?.addEventListener('change', (e) => {
+      updateMatterDropdown(e.target.value);
+    });
+
+    async function loadReview() {
+      try {
+        const date = document.getElementById('date-input').value;
+        const attorney = document.getElementById('attorney-filter').value;
+        let url = `/api/review/daily?date=${date}`;
+        if (attorney) url += `&attorney_id=${attorney}`;
+
+        const data = await apiFetch(url);
+        renderSummary(data.summary);
+        lastGrouped = data.grouped;
+        renderWithGrouping();
+      } catch (e) {
+        document.getElementById('summary-bar').innerHTML = '<span class="error-msg">Failed to load activities.</span>';
+        document.getElementById('activity-container').innerHTML = '';
+      }
+    }
+
+    function renderWithGrouping() {
+      const groupByVal = document.getElementById('group-by').value;
+      if (groupByVal === 'client') {
+        renderActivities(lastGrouped);
+        return;
+      }
+
+      // Re-group all activities by chosen key
+      const allActs = Object.values(lastGrouped).flat();
+      const newGrouped = {};
+      for (const a of allActs) {
+        let key;
+        if (groupByVal === 'matter') {
+          key = a.matter_title || 'No Matter';
+        } else {
+          key = a.attorney_name || 'Unknown Attorney';
+        }
+        if (!newGrouped[key]) newGrouped[key] = [];
+        newGrouped[key].push(a);
+      }
+      renderActivities(newGrouped);
+    }
+
+    document.getElementById('group-by').addEventListener('change', renderWithGrouping);
+
+    function renderSummary(s) {
+      document.getElementById('summary-bar').innerHTML = `
+        <span><strong>${s.total}</strong> activities</span>
+        <span><strong>${s.pending}</strong> pending</span>
+        <span><strong>${s.approved}</strong> approved</span>
+        <span><strong>${(s.total_minutes / 60).toFixed(1)}</strong> hours</span>
+      `;
+    }
+
+    function renderActivities(grouped) {
+      const container = document.getElementById('activity-container');
+      let html = '';
+
+      for (const [key, acts] of Object.entries(grouped)) {
+        const first = acts[0];
+        const clientName = key === 'unattributed' ? 'Unattributed' : esc(first.client_name || 'Unknown');
+        const company = esc(first?.client_company || '');
+        const totalMin = acts.reduce((s, a) => s + a.duration_minutes, 0);
+
+        html += `<div class="client-group">
+          <div class="client-group-header">
+            <h3>${clientName}${company ? ' — ' + company : ''}</h3>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="stats">${acts.length} activities | ~${(totalMin/60).toFixed(1)} hrs</span>
+              <button class="act-btn approve" style="font-size:11px;padding:4px 10px" onclick="approveGroup('${esc(key)}')">Approve All</button>
+            </div>
+          </div>`;
+
+        for (const a of acts) {
+          const isApproved = a.status === 'approved' || a.status === 'corrected';
+          html += `
+          <div class="activity-row ${isApproved ? 'approved' : ''}" id="row-${esc(a.id)}">
+            <span class="conf-dot ${esc(a.confidence)}"></span>
+            <span style="font-size:10px;padding:2px 6px;border-radius:2px;background:var(--parchment);color:var(--slate);font-family:var(--font-data);margin-right:4px">${esc(a.source || 'manual')}</span>
+            <div class="activity-info">
+              <div class="activity-desc">${esc(a.description)}</div>
+              <div class="activity-meta">${esc(a.activity_type)} | ${a.duration_minutes} min | ${esc(a.confidence)}${a.matter_title ? ' | ' + esc(a.matter_title) : ''}</div>
+              ${a.ai_reasoning ? '<div style="font-size:11px;color:var(--slate);font-style:italic;margin-top:2px">' + esc(a.ai_reasoning) + '</div>' : ''}
+            </div>
+            <div class="activity-actions" id="actions-${esc(a.id)}">
+              ${!isApproved ? `
+                <button class="act-btn approve" onclick="approveOne('${esc(a.id)}')">Approve</button>
+                <button class="act-btn reassign" onclick="openReassign('${esc(a.id)}')">Reassign</button>
+                <button class="act-btn nonwork" onclick="markNonWork('${esc(a.id)}')">Non-work</button>
+                <button class="act-btn reject" onclick="rejectOne('${esc(a.id)}')">Reject</button>
+              ` : `<span style="font-size:12px;color:var(--green)">&#10003;</span>`}
+            </div>
+          </div>`;
+        }
+        html += '</div>';
+      }
+
+      container.innerHTML = html || '<p style="text-align:center;color:var(--slate);padding:40px">No activities for this date.</p>';
+    }
+
+    async function approveGroup(groupKey) {
+      const acts = lastGrouped[groupKey] || Object.values(lastGrouped).flat().filter(a => {
+        const groupByVal = document.getElementById('group-by').value;
+        if (groupByVal === 'matter') return (a.matter_title || 'No Matter') === groupKey;
+        if (groupByVal === 'attorney') return (a.attorney_name || 'Unknown Attorney') === groupKey;
+        return false;
+      });
+      const pendingIds = acts.filter(a => a.status === 'pending').map(a => a.id);
+      if (!pendingIds.length) return;
+      try {
+        await apiFetch('/api/review/approve-bulk', { method:'POST', body:JSON.stringify({activity_ids:pendingIds}) });
+        loadReview();
+      } catch(e) { alert('Failed: ' + e.message); }
+    }
+
+    async function approveOne(id) {
+      const row = document.getElementById('row-' + id);
+      const actions = document.getElementById('actions-' + id);
+      const prevHtml = actions.innerHTML;
+      actions.innerHTML = '<span style="font-size:12px;color:var(--slate)">Saving...</span>';
+      try {
+        await apiFetch('/api/review/approve', { method:'POST', body:JSON.stringify({activity_id:id}) });
+        row.classList.add('approved');
+        actions.innerHTML = '<span style="font-size:12px;color:var(--green)">&#10003;</span>';
+      } catch (e) {
+        actions.innerHTML = prevHtml;
+        alert('Failed to approve: ' + e.message);
+      }
+    }
+
+    async function rejectOne(id) {
+      const row = document.getElementById('row-' + id);
+      const actions = document.getElementById('actions-' + id);
+      const prevHtml = actions.innerHTML;
+      actions.innerHTML = '<span style="font-size:12px;color:var(--slate)">Removing...</span>';
+      try {
+        await apiFetch('/api/review/reject', { method:'POST', body:JSON.stringify({activity_id:id}) });
+        row.remove();
+      } catch (e) {
+        actions.innerHTML = prevHtml;
+        alert('Failed to reject: ' + e.message);
+      }
+    }
+
+    async function markNonWork(id) {
+      const row = document.getElementById('row-' + id);
+      const actions = document.getElementById('actions-' + id);
+      const prevHtml = actions.innerHTML;
+      actions.innerHTML = '<span style="font-size:12px;color:var(--slate)">Removing...</span>';
+      try {
+        await apiFetch('/api/review/reject', { method:'POST', body:JSON.stringify({activity_id:id}) });
+        row.style.opacity = '0.3';
+        actions.innerHTML = '<span style="font-size:12px;color:var(--slate)">Non-work</span>';
+      } catch (e) {
+        actions.innerHTML = prevHtml;
+        alert('Failed: ' + e.message);
+      }
+    }
+
+    function openReassign(id) {
+      currentReassignId = id;
+      document.getElementById('reassign-modal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('reassign-modal').classList.remove('show');
+      currentReassignId = null;
+    }
+
+    function toggleNewMatter() {
+      const sec = document.getElementById('new-matter-section');
+      const btn = document.getElementById('new-matter-toggle');
+      if (sec.style.display === 'none') {
+        sec.style.display = 'block';
+        btn.textContent = '- Cancel New Matter';
+        document.getElementById('reassign-matter').style.display = 'none';
+      } else {
+        sec.style.display = 'none';
+        btn.textContent = '+ Create New Matter';
+        document.getElementById('reassign-matter').style.display = '';
+      }
+    }
+
+    async function submitReassign() {
+      const clientId = document.getElementById('reassign-client').value;
+      if (!clientId) return;
+
+      let matterId = document.getElementById('reassign-matter').value;
+
+      // If creating a new matter inline
+      const newMatterSection = document.getElementById('new-matter-section');
+      if (newMatterSection.style.display !== 'none') {
+        const title = document.getElementById('new-mat-title').value.trim();
+        const type = document.getElementById('new-mat-type').value;
+        const fee = parseFloat(document.getElementById('new-mat-fee').value) || null;
+        if (!title) return alert('Matter title required');
+        try {
+          const res = await apiFetch('/api/matters', {
+            method:'POST',
+            body:JSON.stringify({client_id:clientId, title, matter_type:type, fee_amount:fee, fee_type:'flat_fee'}),
+          });
+          matterId = res.matter.id;
+          // Refresh matters list
+          const matData = await apiFetch('/api/matters');
+          matters = matData.matters;
+        } catch(e) { return alert('Failed to create matter: ' + e.message); }
+      }
+
+      try {
+        await apiFetch('/api/review/correct', {
+          method:'POST',
+          body:JSON.stringify({ activity_id:currentReassignId, client_id:clientId, matter_id:matterId||undefined }),
+        });
+        closeModal();
+        loadReview();
+      } catch (e) {
+        alert('Failed to reassign: ' + e.message);
+      }
+    }
+
+    async function approveAllHigh() {
+      const btn = document.getElementById('approve-all-btn');
+      btn.disabled = true;
+      btn.textContent = 'Approving...';
+      try {
+        const date = document.getElementById('date-input').value;
+        const attorney = document.getElementById('attorney-filter').value;
+        const body = { date };
+        if (attorney) body.attorney_id = attorney;
+        const res = await apiFetch('/api/review/approve-day', { method:'POST', body:JSON.stringify(body) });
+        btn.textContent = `Approved ${res.count} activities`;
+        setTimeout(() => { btn.textContent = 'Approve All High Confidence'; btn.disabled = false; }, 2000);
+        loadReview();
+      } catch (e) {
+        alert('Failed: ' + e.message);
+        btn.textContent = 'Approve All High Confidence';
+        btn.disabled = false;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

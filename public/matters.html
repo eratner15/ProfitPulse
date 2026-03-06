@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Matters</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:16px 20px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .header h1 { font-size:20px; font-weight:700; letter-spacing:-0.02em; }
+    .header .brand { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold); font-weight:600; }
+
+    .controls {
+      padding:12px 20px; background:var(--white); border-bottom:1px solid var(--border);
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    }
+    .controls input, .controls select {
+      padding:8px 12px; border:1px solid var(--border); font-family:var(--font-body);
+      font-size:14px; border-radius:2px; background:var(--white);
+    }
+    .controls input[type="search"] { min-width:180px; }
+
+    .main { padding:16px 20px; max-width:1100px; margin:0 auto; }
+    .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+    .section-title {
+      font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em;
+      color:var(--slate); margin-bottom:10px;
+    }
+
+    .profit-table { width:100%; border-collapse:collapse; background:var(--white); border:1px solid var(--border); }
+    .profit-table th {
+      text-align:left; padding:10px 12px; font-size:11px; text-transform:uppercase;
+      letter-spacing:0.06em; color:var(--slate); font-weight:600;
+      border-bottom:2px solid var(--border); background:var(--parchment);
+      cursor:pointer; white-space:nowrap;
+    }
+    .profit-table th.num { text-align:right; }
+    .profit-table td { padding:10px 12px; font-size:13px; border-bottom:1px solid var(--border); }
+    .profit-table td.num { text-align:right; font-family:var(--font-data); font-size:12px; }
+    .profit-table tr.clickable { cursor:pointer; }
+    .profit-table tr.clickable:hover { background:var(--parchment); }
+    .profit-table tr.selected { background:var(--parchment); }
+
+    .alert-dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
+    .alert-dot.healthy { background:var(--green); }
+    .alert-dot.watch { background:var(--amber); }
+    .alert-dot.low_margin { background:var(--red); }
+
+    .detail-row td { padding:0 !important; border-bottom:2px solid var(--gold) !important; }
+    .detail-panel {
+      padding:16px 20px; background:var(--cream); border-top:1px solid var(--border);
+    }
+    .detail-panel h4 { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--slate); margin-bottom:8px; margin-top:14px; }
+    .detail-panel h4:first-child { margin-top:0; }
+
+    .prof-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); margin-bottom:14px; }
+    .prof-card { background:var(--white); padding:12px 14px; text-align:center; }
+    .prof-card .label { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin-bottom:2px; }
+    .prof-card .val { font-size:18px; font-weight:700; font-family:var(--font-data); }
+    .prof-card .val.positive { color:var(--green); }
+    .prof-card .val.negative { color:var(--red); }
+
+    .staffing-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:6px; }
+    .staffing-table th { text-align:left; padding:6px 8px; font-size:10px; text-transform:uppercase; color:var(--slate); border-bottom:1px solid var(--border); background:var(--white); }
+    .staffing-table th.num { text-align:right; }
+    .staffing-table td { padding:6px 8px; border-bottom:1px solid var(--border); background:var(--white); }
+    .staffing-table td.num { text-align:right; font-family:var(--font-data); }
+
+    .activity-timeline { list-style:none; }
+    .activity-timeline li {
+      padding:8px 10px; background:var(--white); border:1px solid var(--border);
+      margin-bottom:3px; border-radius:2px; font-size:12px;
+    }
+    .activity-timeline .act-meta { font-family:var(--font-data); font-size:11px; color:var(--slate); margin-top:2px; }
+    .activity-timeline .reasoning { font-size:11px; color:var(--slate); font-style:italic; margin-top:3px; }
+
+    .insight-block {
+      background:var(--white); border:1px solid var(--gold); border-left:3px solid var(--gold);
+      padding:12px 14px; font-size:13px; margin-top:10px; line-height:1.5;
+    }
+
+    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:800px) { .detail-grid { grid-template-columns:1fr; } }
+
+    .nav-bar {
+      position:fixed; bottom:0; left:0; right:0; background:var(--white);
+      border-top:1px solid var(--border); display:flex; justify-content:space-around;
+      padding:10px 0 max(10px, env(safe-area-inset-bottom));
+    }
+    .nav-bar a {
+      text-decoration:none; color:var(--slate); font-size:12px; font-weight:500;
+      text-align:center; padding:4px 12px;
+    }
+    .nav-bar a.active { color:var(--gold); }
+    .content-wrapper { padding-bottom:60px; }
+
+    .error-msg { text-align:center; color:var(--red); padding:20px; font-size:14px; }
+
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    @media (max-width: 600px) {
+      .prof-cards { grid-template-columns:repeat(2, 1fr); }
+      .prof-card .val { font-size:14px; }
+      .main { padding:12px 10px; }
+      .controls { padding:10px 12px; }
+      .profit-table { min-width:700px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Cafecito AI</div>
+      <h1>Matters</h1>
+    </div>
+    <a href="/settings" style="color:var(--slate);font-size:20px;text-decoration:none">&#9881;</a>
+  </div>
+
+  <div class="controls">
+    <input type="month" id="month-input">
+    <input type="search" id="search-input" placeholder="Search matters...">
+    <select id="filter-type"><option value="">All Types</option></select>
+    <select id="filter-attorney"><option value="">All Attorneys</option></select>
+    <select id="filter-health">
+      <option value="">All Health</option>
+      <option value="healthy">Healthy</option>
+      <option value="watch">Watch</option>
+      <option value="low_margin">Low Margin</option>
+    </select>
+    <select id="filter-status"><option value="">All Status</option><option value="active">Active</option><option value="on-hold">On Hold</option><option value="complete">Complete</option><option value="archived">Archived</option></select>
+    <select id="filter-client"><option value="">All Clients</option></select>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="section-title" style="margin:0">Matter Profitability</div>
+        <div style="display:flex;gap:8px">
+          <button class="act-btn" onclick="window.location.href='/settings'" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--green);color:var(--green);background:var(--white);cursor:pointer;border-radius:2px;font-family:var(--font-body)">+ Add Matter</button>
+          <button class="act-btn" onclick="exportCSV()" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--gold);color:var(--gold);background:var(--white);cursor:pointer;border-radius:2px;font-family:var(--font-body)">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll"><table class="profit-table" id="matters-table">
+        <thead>
+          <tr>
+            <th onclick="sortBy('title')">Matter</th>
+            <th onclick="sortBy('matter_code')">Code</th>
+            <th onclick="sortBy('client_name')">Client</th>
+            <th onclick="sortBy('matter_type')">Type</th>
+            <th onclick="sortBy('fee_type')">Fee Model</th>
+            <th class="num" onclick="sortBy('revenue')">Revenue</th>
+            <th class="num" onclick="sortBy('attorney_cost')">Atty Cost</th>
+            <th class="num" onclick="sortBy('ai_cost')">AI Cost</th>
+            <th class="num" onclick="sortBy('total_cost')">Total Cost</th>
+            <th class="num" onclick="sortBy('margin_percent')">Margin %</th>
+            <th class="num" onclick="sortBy('total_hours')">Hours</th>
+            <th onclick="sortBy('attorney_name')">Lead Attorney</th>
+            <th>Health</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="13"><div style="height:16px;background:linear-gradient(90deg,var(--parchment) 25%,var(--cream) 50%,var(--parchment) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px"></div></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <a href="/">Dashboard</a>
+    <a href="/matters" class="active">Matters</a>
+    <a href="/capture">Capture</a>
+    <a href="/review">Review</a>
+    <a href="/settings">Settings</a>
+  </nav>
+
+  <script>
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    }
+
+    let mattersData = [];
+    let sortField = 'total_cost';
+    let sortDir = -1;
+    let expandedMatterId = null;
+
+    const now = new Date();
+    document.getElementById('month-input').value = now.toISOString().slice(0, 7);
+
+    async function apiFetch(path) {
+      const res = await fetch(path, { headers: {} });
+      if (!res.ok) throw new Error('Failed');
+      return res.json();
+    }
+
+    function fmt(n) {
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    async function init() {
+      try {
+        const [attData, typesData] = await Promise.all([
+          apiFetch('/api/attorneys'),
+          apiFetch('/api/analytics/practice-areas'),
+        ]);
+
+        const attSel = document.getElementById('filter-attorney');
+        (attData.attorneys || []).forEach(a => {
+          attSel.innerHTML += '<option value="' + esc(a.name) + '">' + esc(a.name) + '</option>';
+        });
+
+        const typeSel = document.getElementById('filter-type');
+        (typesData.practice_areas || []).forEach(p => {
+          typeSel.innerHTML += '<option value="' + esc(p.matter_type) + '">' + esc(p.matter_type) + '</option>';
+        });
+      } catch {}
+
+      const cliSel = document.getElementById('filter-client');
+      try {
+        const cliData = await apiFetch('/api/clients');
+        (cliData.clients || []).forEach(c => {
+          cliSel.innerHTML += '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+        });
+      } catch {}
+
+      loadMatters();
+    }
+
+    async function loadMatters() {
+      try {
+        const month = document.getElementById('month-input').value;
+        const data = await apiFetch('/api/analytics/dashboard/matters?month=' + month);
+        mattersData = data.matters || [];
+        renderTable();
+      } catch (e) {
+        document.getElementById('table-body').innerHTML = '<tr><td colspan="13" class="error-msg">Failed to load matters.</td></tr>';
+      }
+    }
+
+    function getFiltered() {
+      let list = [...mattersData];
+      const search = document.getElementById('search-input').value.toLowerCase();
+      const typeF = document.getElementById('filter-type').value;
+      const attF = document.getElementById('filter-attorney').value;
+      const healthF = document.getElementById('filter-health').value;
+      const clientF = document.getElementById('filter-client').value;
+
+      if (search) list = list.filter(m =>
+        (m.title || '').toLowerCase().includes(search) ||
+        (m.client_name || '').toLowerCase().includes(search)
+      );
+      if (typeF) list = list.filter(m => m.matter_type === typeF);
+      if (attF) list = list.filter(m => m.attorney_name === attF);
+      if (healthF) list = list.filter(m => m.health === healthF);
+      if (clientF) list = list.filter(m => m.client_id === clientF);
+
+      list.sort((a, b) => {
+        const av = a[sortField], bv = b[sortField];
+        if (typeof av === 'string') return (av || '').localeCompare(bv || '') * sortDir;
+        return ((av || 0) - (bv || 0)) * sortDir;
+      });
+
+      return list;
+    }
+
+    function renderTable() {
+      const list = getFiltered();
+      const body = document.getElementById('table-body');
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--slate);padding:40px">No matters found.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      for (const m of list) {
+        const isExpanded = expandedMatterId === m.id;
+        html += '<tr class="clickable ' + (isExpanded ? 'selected' : '') + '" onclick="toggleMatter(\'' + esc(m.id) + '\')">' +
+          '<td><strong>' + esc(m.title) + '</strong></td>' +
+          '<td style="font-family:var(--font-data);font-size:12px">' + esc(m.matter_code || '—') + '</td>' +
+          '<td>' + esc(m.client_name) + '</td>' +
+          '<td>' + esc(m.matter_type) + '</td>' +
+          '<td>' + esc(m.fee_type || '—') + '</td>' +
+          '<td class="num">' + fmt(m.revenue) + '</td>' +
+          '<td class="num">' + fmt(m.attorney_cost || m.total_cost) + '</td>' +
+          '<td class="num">' + fmt(m.ai_cost || 0) + '</td>' +
+          '<td class="num">' + fmt(m.total_cost) + '</td>' +
+          '<td class="num" style="color:' + (m.margin_percent >= 60 ? 'var(--green)' : m.margin_percent >= 40 ? 'var(--amber)' : 'var(--red)') + '">' + m.margin_percent.toFixed(1) + '%</td>' +
+          '<td class="num">' + m.total_hours.toFixed(1) + '</td>' +
+          '<td>' + esc(m.attorney_name || 'Unassigned') + '</td>' +
+          '<td><span class="alert-dot ' + esc(m.health) + '"></span></td>' +
+          '</tr>';
+        if (isExpanded) {
+          html += '<tr class="detail-row"><td colspan="13"><div class="detail-panel" id="detail-' + esc(m.id) + '"><span style="color:var(--slate);font-size:13px">Loading...</span></div></td></tr>';
+        }
+      }
+      body.innerHTML = html;
+
+      if (expandedMatterId) loadMatterDetail(expandedMatterId);
+    }
+
+    function toggleMatter(id) {
+      expandedMatterId = expandedMatterId === id ? null : id;
+      renderTable();
+    }
+
+    async function loadMatterDetail(matterId) {
+      const panel = document.getElementById('detail-' + matterId);
+      if (!panel) return;
+
+      const matter = mattersData.find(m => m.id === matterId);
+      if (!matter) return;
+
+      try {
+        const [staffData, actData] = await Promise.all([
+          apiFetch('/api/analytics/matters/' + matterId + '/staffing'),
+          apiFetch('/api/analytics/matters/' + matterId + '/activities'),
+        ]);
+
+        const staffing = staffData.staffing || [];
+        const activities = actData.activities || [];
+
+        // Profitability cards
+        let cardsHtml = '<div class="prof-cards" style="grid-template-columns:repeat(5,1fr)">' +
+          '<div class="prof-card"><div class="label">Revenue</div><div class="val">' + fmt(matter.revenue) + '</div></div>' +
+          '<div class="prof-card"><div class="label">Atty Cost</div><div class="val">' + fmt(matter.attorney_cost || matter.total_cost) + '</div></div>' +
+          '<div class="prof-card"><div class="label">AI Cost</div><div class="val">' + fmt(matter.ai_cost || 0) + '</div></div>' +
+          '<div class="prof-card"><div class="label">Total Cost</div><div class="val">' + fmt(matter.total_cost) + '</div></div>' +
+          '<div class="prof-card"><div class="label">Margin %</div><div class="val ' + (matter.margin_percent >= 60 ? 'positive' : matter.margin_percent < 40 ? 'negative' : '') + '">' + matter.margin_percent.toFixed(1) + '%</div></div>' +
+          '</div>';
+
+        // Header info
+        let headerHtml = '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;font-family:var(--font-data)">' +
+          '<span><strong>' + esc(matter.fee_type) + '</strong></span>' +
+          '<span>Opened: ' + esc(matter.opened_date || '—') + '</span>' +
+          '<span>' + matter.activity_count + ' activities</span>' +
+          '<span>' + matter.total_hours.toFixed(1) + ' hrs</span>' +
+          '</div>';
+
+        // Staffing table
+        let staffHtml = '<em style="font-size:12px;color:var(--slate)">No staffing data</em>';
+        if (staffing.length > 0) {
+          staffHtml = '<table class="staffing-table"><thead><tr>' +
+            '<th>Attorney</th><th>Role</th><th class="num">Hours</th><th class="num">Drafting</th><th class="num">Meeting</th><th class="num">Research</th><th class="num">Comm</th><th class="num">Review</th><th class="num">Admin</th><th class="num">% Total</th><th class="num">Cost</th>' +
+            '</tr></thead><tbody>';
+          for (const s of staffing) {
+            staffHtml += '<tr>' +
+              '<td><strong>' + esc(s.name) + '</strong></td>' +
+              '<td>' + esc(s.role) + '</td>' +
+              '<td class="num">' + s.total_hours.toFixed(1) + '</td>' +
+              '<td class="num">' + (s.drafting_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + (s.meeting_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + (s.research_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + (s.communication_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + (s.review_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + (s.admin_hours || 0).toFixed(1) + '</td>' +
+              '<td class="num">' + s.percent_of_total.toFixed(1) + '%</td>' +
+              '<td class="num">' + fmt(s.cost) + '</td>' +
+              '</tr>';
+          }
+          staffHtml += '</tbody></table>';
+        }
+
+        // Activity timeline
+        let actHtml = '<em style="font-size:12px;color:var(--slate)">No activities</em>';
+        if (activities.length > 0) {
+          actHtml = '<ul class="activity-timeline">';
+          for (const a of activities) {
+            actHtml += '<li>' +
+              '<div>' + esc(a.description) + '</div>' +
+              '<div class="act-meta">' + esc((a.occurred_at || '').slice(0, 10)) + ' | ' + esc(a.attorney_name || 'Unknown') + ' | ' + esc(a.activity_type) + ' | ' + a.duration_minutes + 'min | ' + esc(a.confidence) + '</div>' +
+              (a.ai_reasoning ? '<div class="reasoning">' + esc(a.ai_reasoning) + '</div>' : '') +
+              '</li>';
+          }
+          actHtml += '</ul>';
+        }
+
+        // Insight block
+        let insightLines = [];
+        insightLines.push('This matter has used ' + matter.total_hours.toFixed(1) + ' hours against ' + fmt(matter.revenue) + ' fee — ' + matter.margin_percent.toFixed(1) + '% margin.');
+
+        // Check partner time
+        const partnerStaff = staffing.filter(s => s.role === 'partner');
+        const partnerMinutes = partnerStaff.reduce((s, p) => s + (p.total_minutes || 0), 0);
+        const totalMinutes = staffing.reduce((s, p) => s + (p.total_minutes || 0), 0);
+        if (totalMinutes > 0 && partnerMinutes / totalMinutes > 0.5) {
+          insightLines.push('Partner time is ' + Math.round(partnerMinutes / totalMinutes * 100) + '% of total hours — consider delegating to associates.');
+        }
+
+        // Check activity types
+        const commActs = activities.filter(a => a.activity_type === 'communication' || a.activity_type === 'email');
+        if (activities.length > 0 && commActs.length / activities.length > 0.6) {
+          insightLines.push('Mostly communication activity (' + Math.round(commActs.length / activities.length * 100) + '%) — low drafting/research time.');
+        }
+
+        let insightHtml = '<div class="insight-block">' + insightLines.map(l => '<div>' + esc(l) + '</div>').join('') + '</div>';
+
+        // Load benchmarks
+        let benchmarkHtml = '';
+        try {
+          const bench = await apiFetch('/api/analytics/matters/' + matterId + '/benchmarks');
+          benchmarkHtml = '<h4>Benchmark vs. ' + esc(bench.matter_type) + ' (' + bench.sample_size + ' matters)</h4>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">' +
+            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Hours</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + bench.avg_hours.toFixed(1) + '</div><div style="font-size:11px;color:' + (bench.delta_hours > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_hours > 0 ? '+' : '') + bench.delta_hours.toFixed(1) + ' hrs</div></div>' +
+            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Cost</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + fmt(bench.avg_cost) + '</div><div style="font-size:11px;color:' + (bench.delta_cost > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_cost > 0 ? '+' : '') + fmt(bench.delta_cost) + '</div></div>' +
+            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">This Margin</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700;color:' + (bench.this_matter_margin_percent >= 60 ? 'var(--green)' : bench.this_matter_margin_percent < 40 ? 'var(--red)' : 'var(--amber)') + '">' + bench.this_matter_margin_percent.toFixed(1) + '%</div>' + (bench.outlier ? '<div style="font-size:11px;color:var(--red);font-weight:600">OUTLIER</div>' : '') + '</div>' +
+            '</div>';
+        } catch {}
+
+        // Actions
+        let actionsHtml = '<h4>Actions</h4><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<a href="/settings" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--gold);color:var(--gold);background:var(--white);text-decoration:none;border-radius:2px">Edit Matter</a>' +
+          '<a href="/review" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--green);color:var(--green);background:var(--white);text-decoration:none;border-radius:2px">View Review Items</a>' +
+          '</div>';
+
+        panel.innerHTML = headerHtml + cardsHtml +
+          '<div class="detail-grid"><div>' +
+          '<h4>Staffing Breakdown</h4>' + staffHtml +
+          insightHtml +
+          benchmarkHtml +
+          actionsHtml +
+          '</div><div>' +
+          '<h4>Activity Timeline</h4>' + actHtml +
+          '</div></div>';
+
+      } catch (e) {
+        panel.innerHTML = '<span style="color:var(--red);font-size:13px">Failed to load details.</span>';
+      }
+    }
+
+    function sortBy(field) {
+      if (sortField === field) sortDir *= -1;
+      else { sortField = field; sortDir = -1; }
+      renderTable();
+    }
+
+    function exportCSV() {
+      const list = getFiltered();
+      if (!list.length) return alert('No data to export.');
+      const headers = ['Matter','Code','Client','Type','Fee Model','Revenue','Atty Cost','AI Cost','Total Cost','Margin %','Hours','Lead Attorney','Health'];
+      const rows = list.map(m => [
+        m.title, m.matter_code || '', m.client_name, m.matter_type, m.fee_type,
+        m.revenue, m.attorney_cost || m.total_cost, m.ai_cost || 0, m.total_cost,
+        m.margin_percent.toFixed(1), m.total_hours.toFixed(1), m.attorney_name || '', m.health
+      ]);
+      let csv = headers.join(',') + '\n' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matters-' + document.getElementById('month-input').value + '.csv';
+      a.click();
+    }
+
+    // Wire up filter controls
+    document.getElementById('month-input').addEventListener('change', loadMatters);
+    document.getElementById('search-input').addEventListener('input', renderTable);
+    document.getElementById('filter-type').addEventListener('change', renderTable);
+    document.getElementById('filter-attorney').addEventListener('change', renderTable);
+    document.getElementById('filter-health').addEventListener('change', renderTable);
+    document.getElementById('filter-status').addEventListener('change', renderTable);
+    document.getElementById('filter-client').addEventListener('change', renderTable);
+
+    init();
+  </script>
+</body>
+</html>

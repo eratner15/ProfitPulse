@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Setup</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header { background:var(--white); border-bottom:1px solid var(--border); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; }
+    .header h1 { font-size:18px; font-weight:600; }
+    .header .brand { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold); font-weight:600; }
+
+    .main { padding:20px; max-width:700px; margin:0 auto; }
+
+    .intro { background:var(--white); border:1px solid var(--border); padding:20px; margin-bottom:20px; border-radius:2px; }
+    .intro h2 { font-size:16px; margin-bottom:8px; }
+    .intro p { font-size:14px; color:var(--slate); line-height:1.5; }
+
+    .section { background:var(--white); border:1px solid var(--border); margin-bottom:16px; border-radius:2px; }
+    .section-header {
+      padding:14px 16px; border-bottom:1px solid var(--border);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .section-header h3 { font-size:14px; font-weight:600; }
+    .section-header .badge {
+      font-size:11px; font-weight:600; padding:3px 8px; border-radius:2px;
+      font-family:var(--font-data);
+    }
+    .badge.connected { background:#e8f5e9; color:var(--green); }
+    .badge.pending { background:#fff8e1; color:var(--amber); }
+    .badge.missing { background:#ffebee; color:var(--red); }
+
+    .section-body { padding:16px; }
+    .section-body p { font-size:13px; color:var(--slate); margin-bottom:12px; line-height:1.5; }
+    .section-body .help-link { font-size:12px; color:var(--gold); }
+
+    .key-row { display:flex; gap:8px; margin-bottom:10px; }
+    .key-row input {
+      flex:1; padding:10px 12px; border:1px solid var(--border); font-family:var(--font-data);
+      font-size:13px; border-radius:2px; background:var(--white);
+    }
+    .key-row input:focus { outline:none; border-color:var(--gold); }
+    .key-row input::placeholder { font-family:var(--font-body); color:#999; }
+
+    .btn { padding:10px 20px; font-family:var(--font-body); font-size:13px; font-weight:600; border:none; cursor:pointer; border-radius:2px; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn-save { background:var(--ink); color:var(--white); }
+    .btn-connect { background:var(--green); color:var(--white); }
+    .btn-test { background:var(--white); color:var(--ink); border:1px solid var(--border); }
+    .btn-delete { background:var(--white); color:var(--red); border:1px solid var(--red); }
+
+    .btn-row { display:flex; gap:8px; margin-top:8px; }
+
+    .steps { margin:12px 0; }
+    .steps li { font-size:13px; color:var(--slate); margin-bottom:6px; line-height:1.5; }
+    .steps code { background:var(--parchment); padding:1px 4px; font-family:var(--font-data); font-size:12px; border-radius:2px; }
+
+    .toast {
+      position:fixed; top:20px; right:20px; padding:12px 20px; font-size:14px;
+      font-weight:500; border-radius:2px; z-index:1000; display:none;
+      box-shadow:0 2px 8px rgba(0,0,0,0.15);
+    }
+    .toast.success { background:var(--green); color:var(--white); }
+    .toast.error { background:var(--red); color:var(--white); }
+
+    .nav-bar { position:fixed; bottom:0; left:0; right:0; background:var(--white); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:10px 0 max(10px, env(safe-area-inset-bottom)); }
+    .nav-bar a { text-decoration:none; color:var(--slate); font-size:12px; font-weight:500; text-align:center; padding:4px 12px; }
+    .nav-bar a.active { color:var(--gold); }
+    .content-wrapper { padding-bottom:60px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Cafecito AI</div>
+      <h1>ProfitPulse Setup</h1>
+    </div>
+    <a href="/" style="color:var(--gold);text-decoration:none;font-weight:500;font-size:14px">Dashboard</a>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main">
+      <div class="intro">
+        <h2>Connect Your Services</h2>
+        <p>ProfitPulse pulls activity from the tools you already use. Enter your API keys below to connect each service. Keys are encrypted and stored securely — only your firm can access them.</p>
+      </div>
+
+      <!-- Anthropic (AI Engine) -->
+      <div class="section" id="section-anthropic">
+        <div class="section-header">
+          <h3>AI Engine (Anthropic)</h3>
+          <span class="badge missing" id="badge-anthropic">Not Configured</span>
+        </div>
+        <div class="section-body">
+          <p>Powers the AI that parses brain dumps, attributes activities to clients, and extracts data from uploaded files. Required for capture and attribution to work.</p>
+          <ol class="steps">
+            <li>Go to <a href="https://console.anthropic.com" target="_blank" class="help-link">console.anthropic.com</a></li>
+            <li>Create an account and add billing</li>
+            <li>Go to <strong>API Keys</strong> > create a new key</li>
+            <li>Paste it below</li>
+          </ol>
+          <div class="key-row">
+            <input type="password" id="anthropic-key" placeholder="Anthropic API Key (sk-ant-...)">
+            <button class="btn btn-save" onclick="saveKey('anthropic_api_key', 'anthropic-key')">Save</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-test" onclick="testAnthropic()">Test AI Connection</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:8px 0;margin-bottom:4px;font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:var(--slate);font-weight:600">OAuth Connections</div>
+
+      <!-- Google Workspace -->
+      <div class="section" id="section-google">
+        <div class="section-header">
+          <h3>Google Workspace</h3>
+          <span class="badge missing" id="badge-google">Not Connected</span>
+        </div>
+        <div class="section-body">
+          <p>Connects Gmail (email metadata), Google Calendar (meetings), and Google Drive (document edits). We only read metadata — never email bodies or document content.</p>
+          <ol class="steps">
+            <li>Go to <a href="https://console.cloud.google.com" target="_blank" class="help-link">Google Cloud Console</a></li>
+            <li>Create a project called "ProfitPulse"</li>
+            <li>Enable <strong>Gmail API</strong>, <strong>Calendar API</strong>, and <strong>Drive API</strong></li>
+            <li>Go to <strong>Credentials</strong> > Create <strong>OAuth Client ID</strong> (Web application)</li>
+            <li>Set redirect URI to: <code>https://profitpulse.cafecito-ai.com/api/setup/google/callback</code></li>
+            <li>Copy the Client ID and Client Secret below</li>
+          </ol>
+          <div class="key-row">
+            <input type="text" id="google-client-id" placeholder="Google Client ID">
+            <button class="btn btn-save" onclick="saveKey('google_client_id', 'google-client-id')">Save</button>
+          </div>
+          <div class="key-row">
+            <input type="password" id="google-client-secret" placeholder="Google Client Secret">
+            <button class="btn btn-save" onclick="saveKey('google_client_secret', 'google-client-secret')">Save</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-connect" id="google-connect-btn" onclick="connectGoogle()">Connect Google Workspace</button>
+          </div>
+          <details style="margin-top:10px;font-size:12px;color:var(--slate)">
+            <summary style="cursor:pointer;font-weight:500;color:var(--ink)">What we read from Google</summary>
+            <p style="margin-top:6px;line-height:1.6">Email metadata (sender, subject, timestamps) — never email bodies. Calendar events (titles, attendees, duration). Document edit history (titles, edit timestamps) — never document content.</p>
+          </details>
+        </div>
+      </div>
+
+      <div style="padding:8px 0;margin-bottom:4px;font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:var(--slate);font-weight:600">API Key Integrations</div>
+
+      <!-- HighLevel -->
+      <div class="section" id="section-highlevel">
+        <div class="section-header">
+          <h3>HighLevel CRM</h3>
+          <span class="badge missing" id="badge-highlevel">Not Connected</span>
+        </div>
+        <div class="section-body">
+          <p>Pulls call logs, text messages, and CRM activity. Tracks client communications automatically.</p>
+          <ol class="steps">
+            <li>Log into your <a href="https://app.gohighlevel.com" target="_blank" class="help-link">HighLevel account</a></li>
+            <li>Go to <strong>Settings</strong> > <strong>Business Profile</strong> > <strong>API Keys</strong></li>
+            <li>Create a new API key and paste it below</li>
+          </ol>
+          <div class="key-row">
+            <input type="password" id="highlevel-key" placeholder="HighLevel API Key">
+            <button class="btn btn-save" onclick="saveKey('highlevel_api_key', 'highlevel-key')">Save</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-test" onclick="testConnection('highlevel')">Test Connection</button>
+          </div>
+          <details style="margin-top:10px;font-size:12px;color:var(--slate)">
+            <summary style="cursor:pointer;font-weight:500;color:var(--ink)">What we read from HighLevel</summary>
+            <p style="margin-top:6px;line-height:1.6">Call logs, text messages, pipeline activity, and contact updates. Used to automatically track client communications.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- monday.com -->
+      <div class="section" id="section-monday">
+        <div class="section-header">
+          <h3>monday.com</h3>
+          <span class="badge missing" id="badge-monday">Not Connected</span>
+        </div>
+        <div class="section-body">
+          <p>Syncs task updates and board activity so project management work is tracked automatically.</p>
+          <ol class="steps">
+            <li>Log into <a href="https://monday.com" target="_blank" class="help-link">monday.com</a></li>
+            <li>Click your avatar > <strong>Administration</strong> > <strong>Connections</strong> > <strong>API</strong></li>
+            <li>Copy your API token and paste it below</li>
+          </ol>
+          <div class="key-row">
+            <input type="password" id="monday-key" placeholder="monday.com API Token">
+            <button class="btn btn-save" onclick="saveKey('monday_api_key', 'monday-key')">Save</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-test" onclick="testConnection('monday')">Test Connection</button>
+          </div>
+          <details style="margin-top:10px;font-size:12px;color:var(--slate)">
+            <summary style="cursor:pointer;font-weight:500;color:var(--ink)">What we read from monday.com</summary>
+            <p style="margin-top:6px;line-height:1.6">Task updates, time tracking entries, and board activity by matter.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- Resend (email) -->
+      <div class="section" id="section-resend">
+        <div class="section-header">
+          <h3>Email Reports (Resend)</h3>
+          <span class="badge missing" id="badge-resend">Not Configured</span>
+        </div>
+        <div class="section-body">
+          <p>Powers the weekly profitability digest email. Sends to the firm owner email on file.</p>
+          <ol class="steps">
+            <li>Go to <a href="https://resend.com" target="_blank" class="help-link">resend.com</a> and create an account</li>
+            <li>Add and verify your domain (or use Resend's test domain to start)</li>
+            <li>Create an API key and paste it below</li>
+          </ol>
+          <div class="key-row">
+            <input type="password" id="resend-key" placeholder="Resend API Key">
+            <button class="btn btn-save" onclick="saveKey('resend_api_key', 'resend-key')">Save</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="nav-bar">
+    <a href="/">Dashboard</a>
+    <a href="/capture">Capture</a>
+    <a href="/review">Review</a>
+    <a href="/setup" class="active">Setup</a>
+  </nav>
+
+  <script>
+    }
+
+    function toast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 3000);
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function loadStatus() {
+      try {
+        const data = await apiFetch('/api/setup/status');
+
+        // Update badges
+        updateBadge('google', data.keys.google_client_id.configured && data.keys.google_client_secret.configured
+          ? (data.integrations.google?.status === 'connected' ? 'connected' : 'pending')
+          : 'missing',
+          data.integrations.google?.status === 'connected' ? 'Connected' :
+          data.keys.google_client_id.configured ? 'Keys Saved — Connect Below' : 'Not Connected');
+
+        updateBadge('highlevel', data.keys.highlevel_api_key.configured ? 'connected' : 'missing',
+          data.keys.highlevel_api_key.configured ? 'Key Saved' : 'Not Connected');
+
+        updateBadge('monday', data.keys.monday_api_key.configured ? 'connected' : 'missing',
+          data.keys.monday_api_key.configured ? 'Key Saved' : 'Not Connected');
+
+        updateBadge('resend', data.keys.resend_api_key.configured ? 'connected' : 'missing',
+          data.keys.resend_api_key.configured ? 'Configured' : 'Not Configured');
+
+        updateBadge('anthropic', data.keys.anthropic_api_key?.configured ? 'connected' : 'missing',
+          data.keys.anthropic_api_key?.configured ? 'Configured' : 'Not Configured');
+
+      } catch (e) {
+        console.error('Failed to load status:', e);
+      }
+    }
+
+    function updateBadge(service, status, text) {
+      const badge = document.getElementById('badge-' + service);
+      badge.className = 'badge ' + status;
+      badge.textContent = text;
+    }
+
+    async function saveKey(keyName, inputId) {
+      const input = document.getElementById(inputId);
+      const value = input.value.trim();
+      if (!value) return toast('Please enter a value', 'error');
+
+      try {
+        await apiFetch('/api/setup/keys', {
+          method: 'POST',
+          body: JSON.stringify({ key_name: keyName, value }),
+        });
+        input.value = '';
+        input.placeholder = '••••••••  (saved)';
+        toast('Key saved and encrypted');
+        loadStatus();
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function connectGoogle() {
+      try {
+        const data = await apiFetch('/api/setup/google/connect', { method: 'POST' });
+        window.open(data.auth_url, '_blank');
+        toast('Google auth window opened — complete the flow there');
+        // Poll for connection status
+        setTimeout(loadStatus, 5000);
+        setTimeout(loadStatus, 15000);
+        setTimeout(loadStatus, 30000);
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function testConnection(provider) {
+      try {
+        const data = await apiFetch(`/api/setup/${provider}/test`, { method: 'POST' });
+        if (data.status === 'connected') {
+          toast(`${provider} connection successful!`);
+          loadStatus();
+        } else {
+          toast(data.message, 'error');
+        }
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function loadSyncStatus() {
+      try {
+        const { integrations } = await apiFetch('/api/sync/status');
+        integrations.forEach(i => {
+          const badge = document.getElementById('badge-' + i.provider);
+          if (badge && i.records_pulled > 0) {
+            const existing = badge.textContent;
+            badge.textContent = existing + ' (' + i.records_pulled + ' records)';
+          }
+        });
+      } catch {}
+    }
+
+    async function testAnthropic() {
+      try {
+        toast('Testing AI connection...');
+        const data = await apiFetch('/api/intelligence/pricing');
+        toast('AI connection working!');
+      } catch(e) {
+        toast('AI test failed: ' + e.message, 'error');
+      }
+    }
+
+    loadStatus();
+    loadSyncStatus();
+  </script>
+</body>
+</html>

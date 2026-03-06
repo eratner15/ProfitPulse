@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    .header {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:16px 20px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .header h1 { font-size:20px; font-weight:700; letter-spacing:-0.02em; }
+    .header .brand { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold); font-weight:600; }
+
+    .controls {
+      padding:12px 20px; background:var(--white); border-bottom:1px solid var(--border);
+      display:flex; gap:10px; align-items:center;
+    }
+    .controls input {
+      padding:8px 12px; border:1px solid var(--border); font-family:var(--font-body);
+      font-size:14px; border-radius:2px; background:var(--white);
+    }
+    .controls button {
+      padding:8px 16px; border:1px solid var(--border); background:var(--white);
+      font-family:var(--font-body); font-size:13px; font-weight:500; cursor:pointer; border-radius:2px;
+    }
+
+    .summary-cards {
+      display:grid; grid-template-columns:repeat(4, 1fr); gap:1px;
+      background:var(--border); margin:0;
+    }
+    .summary-card {
+      background:var(--white); padding:16px 20px; text-align:center;
+    }
+    .summary-card .label {
+      font-size:11px; text-transform:uppercase; letter-spacing:0.08em;
+      color:var(--slate); font-weight:500; margin-bottom:4px;
+    }
+    .summary-card .value {
+      font-size:24px; font-weight:700; font-family:var(--font-data);
+    }
+    .summary-card .value.positive { color:var(--green); }
+    .summary-card .value.negative { color:var(--red); }
+
+    @media (max-width: 600px) {
+      .summary-cards { grid-template-columns:repeat(2, 1fr); }
+      .summary-card .value { font-size:18px; }
+      .summary-card { padding:12px 10px; }
+      .main { padding:12px 10px; }
+      .controls { padding:10px 12px; }
+      .controls input { font-size:13px; padding:6px 8px; }
+    }
+
+    .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+    @media (max-width: 700px) {
+      .profit-table { min-width:600px; }
+      .section-title { font-size:12px; margin-top:16px; }
+    }
+
+    .main { padding:16px 20px; max-width:1000px; margin:0 auto; }
+
+    .section-title {
+      font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em;
+      color:var(--slate); margin-bottom:10px; margin-top:20px;
+    }
+
+    .profit-table { width:100%; border-collapse:collapse; background:var(--white); border:1px solid var(--border); }
+    .profit-table th {
+      text-align:left; padding:10px 12px; font-size:11px; text-transform:uppercase;
+      letter-spacing:0.06em; color:var(--slate); font-weight:600;
+      border-bottom:2px solid var(--border); background:var(--parchment);
+      cursor:pointer; white-space:nowrap;
+    }
+    .profit-table th.num { text-align:right; }
+    .profit-table td { padding:10px 12px; font-size:13px; border-bottom:1px solid var(--border); }
+    .profit-table td.num { text-align:right; font-family:var(--font-data); font-size:12px; }
+    .profit-table tr:hover { background:var(--parchment); }
+
+    .alert-dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
+    .alert-dot.healthy { background:var(--green); }
+    .alert-dot.watch { background:var(--amber); }
+    .alert-dot.low_margin { background:var(--red); }
+
+    .trend-arrow { font-size:14px; }
+    .trend-arrow.improving { color:var(--green); }
+    .trend-arrow.declining { color:var(--red); }
+    .trend-arrow.stable { color:var(--slate); }
+
+    .dormant-banner {
+      background:#fff8e1; border:1px solid var(--amber); padding:14px 20px;
+      margin-top:20px; border-radius:2px; font-size:14px; display:none;
+    }
+    .dormant-banner strong { color:var(--amber); }
+
+    .error-msg { text-align:center; color:var(--red); padding:20px; font-size:14px; }
+
+    .profit-table tr.clickable { cursor:pointer; }
+    .profit-table tr.clickable:hover { background:var(--parchment); }
+    .profit-table tr.selected { background:var(--parchment); }
+
+    .detail-row td { padding:0 !important; border-bottom:2px solid var(--gold) !important; }
+    .detail-panel {
+      padding:16px 20px; background:var(--cream); border-top:1px solid var(--border);
+    }
+    .detail-panel h4 { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--slate); margin-bottom:8px; margin-top:14px; }
+    .detail-panel h4:first-child { margin-top:0; }
+
+    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:700px) { .detail-grid { grid-template-columns:1fr; } }
+
+    .detail-matters { list-style:none; }
+    .detail-matters li {
+      padding:8px 10px; background:var(--white); border:1px solid var(--border);
+      margin-bottom:4px; border-radius:2px; font-size:13px;
+    }
+    .detail-matters .matter-title { font-weight:600; }
+    .detail-matters .matter-meta { font-size:11px; color:var(--slate); font-family:var(--font-data); margin-top:2px; }
+
+    .detail-activities { list-style:none; }
+    .detail-activities li {
+      padding:6px 10px; background:var(--white); border:1px solid var(--border);
+      margin-bottom:3px; border-radius:2px; font-size:12px; display:flex; gap:8px; align-items:center;
+    }
+    .detail-activities .act-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+    .detail-activities .act-dot.high { background:var(--green); }
+    .detail-activities .act-dot.medium { background:var(--amber); }
+    .detail-activities .act-dot.low { background:var(--red); }
+    .detail-activities .act-desc { flex:1; }
+    .detail-activities .act-meta { font-family:var(--font-data); font-size:11px; color:var(--slate); white-space:nowrap; }
+
+    .trend-bars { display:flex; gap:6px; align-items:flex-end; height:50px; margin-top:4px; }
+    .trend-bar-col { display:flex; flex-direction:column; align-items:center; gap:2px; flex:1; }
+    .trend-bar {
+      width:100%; background:var(--gold); border-radius:2px 2px 0 0; min-height:2px;
+      transition:height 0.3s;
+    }
+    .trend-bar-label { font-size:10px; font-family:var(--font-data); color:var(--slate); }
+    .trend-bar-val { font-size:10px; font-family:var(--font-data); color:var(--ink); font-weight:600; }
+
+    .nav-bar {
+      position:fixed; bottom:0; left:0; right:0; background:var(--white);
+      border-top:1px solid var(--border); display:flex; justify-content:space-around;
+      padding:10px 0 max(10px, env(safe-area-inset-bottom));
+    }
+    .nav-bar a {
+      text-decoration:none; color:var(--slate); font-size:12px; font-weight:500;
+      text-align:center; padding:4px 12px;
+    }
+    .nav-bar a.active { color:var(--gold); }
+
+    .content-wrapper { padding-bottom:60px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Cafecito AI</div>
+      <h1>ProfitPulse</h1>
+    </div>
+    <a href="/settings" style="color:var(--slate);font-size:20px;text-decoration:none">&#9881;</a>
+  </div>
+
+  <div class="controls">
+    <input type="month" id="month-input">
+    <select id="filter-attorney" style="padding:8px 12px;border:1px solid var(--border);font-family:var(--font-body);font-size:13px;border-radius:2px">
+      <option value="">All Attorneys</option>
+    </select>
+    <select id="filter-matter-type" style="padding:8px 12px;border:1px solid var(--border);font-family:var(--font-body);font-size:13px;border-radius:2px">
+      <option value="">All Matter Types</option>
+    </select>
+    <button onclick="loadDashboard()">Refresh</button>
+  </div>
+
+  <div class="summary-cards" id="summary-cards">
+    <div class="summary-card"><div class="label">Revenue</div><div class="value" id="s-revenue">—</div></div>
+    <div class="summary-card"><div class="label">Cost</div><div class="value" id="s-cost">—</div></div>
+    <div class="summary-card"><div class="label">Margin</div><div class="value" id="s-margin">—</div></div>
+    <div class="summary-card"><div class="label">Margin %</div><div class="value" id="s-pct">—</div></div>
+    <div class="summary-card"><div class="label">Active Matters</div><div class="value" id="s-active-matters">—</div></div>
+    <div class="summary-card"><div class="label">Reviewed Today</div><div class="value" id="s-reviewed">—</div></div>
+    <div class="summary-card"><div class="label">Unattributed</div><div class="value" id="s-unattributed">—</div></div>
+    <div class="summary-card"><div class="label">Red Matters</div><div class="value" id="s-red">—</div></div>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:10px">
+        <div class="section-title" style="margin:0">Profitability</div>
+        <div style="display:flex;gap:4px">
+          <button id="view-client-btn" class="act-btn" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--gold);background:var(--ink);color:var(--white);cursor:pointer;border-radius:2px;font-family:var(--font-body)" onclick="setView('client')">Client</button>
+          <button id="view-matter-btn" class="act-btn" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--slate);cursor:pointer;border-radius:2px;font-family:var(--font-body)" onclick="setView('matter')">Matter</button>
+        </div>
+      </div>
+      <div class="table-scroll"><table class="profit-table" id="profit-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('client_name')">Client</th>
+            <th class="num" onclick="sortTable('matters_count')">Matters</th>
+            <th class="num" onclick="sortTable('revenue')">Revenue</th>
+            <th class="num" onclick="sortTable('total_cost')">Cost</th>
+            <th class="num" onclick="sortTable('margin')">Margin</th>
+            <th class="num" onclick="sortTable('margin_percent')">Margin %</th>
+            <th>Alert</th>
+            <th>Trend</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="8"><div style="height:16px;background:linear-gradient(90deg,var(--parchment) 25%,var(--cream) 50%,var(--parchment) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px"></div></td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="dormant-banner" id="dormant-banner"></div>
+
+      <div class="section-title">Alerts &amp; Exceptions</div>
+      <div id="alerts-section" style="background:var(--white);border:1px solid var(--border);padding:16px;margin-bottom:16px">
+        <div id="alerts-content" style="font-size:13px;color:var(--slate)">Loading alerts...</div>
+      </div>
+
+      <!-- Pricing Intelligence -->
+      <div class="section-title">Pricing Intelligence</div>
+      <div class="table-scroll"><table class="profit-table" id="pricing-table">
+        <thead>
+          <tr>
+            <th>Practice Area</th>
+            <th class="num">Avg Fee</th>
+            <th class="num">Avg Cost</th>
+            <th class="num">Margin %</th>
+            <th>Recommendation</th>
+          </tr>
+        </thead>
+        <tbody id="pricing-body">
+          <tr><td colspan="5"><div style="height:16px;background:linear-gradient(90deg,var(--parchment) 25%,var(--cream) 50%,var(--parchment) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px"></div></td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- Attorney Efficiency -->
+      <div class="section-title">Attorney Efficiency</div>
+      <div class="table-scroll"><table class="profit-table" id="attorney-table">
+        <thead>
+          <tr>
+            <th>Attorney</th>
+            <th class="num">Hours</th>
+            <th class="num">Activities</th>
+            <th class="num">Cost Rate</th>
+            <th class="num">Revenue</th>
+            <th class="num">Efficiency</th>
+            <th class="num">Avg Hrs/Matter</th>
+            <th class="num">Avg Margin</th>
+            <th class="num">% Auto-Approved</th>
+            <th class="num">% Corrected</th>
+          </tr>
+        </thead>
+        <tbody id="attorney-body">
+          <tr><td colspan="10"><div style="height:16px;background:linear-gradient(90deg,var(--parchment) 25%,var(--cream) 50%,var(--parchment) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px"></div></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <a href="/" class="active">Dashboard</a>
+    <a href="/matters">Matters</a>
+    <a href="/capture">Capture</a>
+    <a href="/review">Review</a>
+    <a href="/settings">Settings</a>
+  </nav>
+
+  <script>
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    }
+
+    let dashData = null;
+    let sortField = 'total_cost';
+    let sortDir = -1;
+    let allMatters = [];
+    let expandedClientId = null;
+    let currentView = 'client';
+
+    // Default to current month
+    const now = new Date();
+    document.getElementById('month-input').value = now.toISOString().slice(0, 7);
+
+    async function apiFetch(path) {
+      const res = await fetch(path, {
+        headers: {},
+      });
+      if (!res.ok) throw new Error('Failed');
+      return res.json();
+    }
+
+    function fmt(n) {
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function setView(view) {
+      currentView = view;
+      document.getElementById('view-client-btn').style.background = view === 'client' ? 'var(--ink)' : 'var(--white)';
+      document.getElementById('view-client-btn').style.color = view === 'client' ? 'var(--white)' : 'var(--slate)';
+      document.getElementById('view-matter-btn').style.background = view === 'matter' ? 'var(--ink)' : 'var(--white)';
+      document.getElementById('view-matter-btn').style.color = view === 'matter' ? 'var(--white)' : 'var(--slate)';
+      if (view === 'matter') loadMatterView();
+      else if (dashData) renderTable(dashData.clients);
+    }
+
+    async function loadMatterView() {
+      const month = document.getElementById('month-input').value;
+      try {
+        const data = await apiFetch('/api/analytics/dashboard/matters?month=' + month);
+        renderMatterTable(data.matters || []);
+      } catch {
+        document.getElementById('table-body').innerHTML = '<tr><td colspan="8" class="error-msg">Failed to load matter view.</td></tr>';
+      }
+    }
+
+    function renderMatterTable(matters) {
+      const body = document.getElementById('table-body');
+      // Update thead for matter view
+      const thead = document.getElementById('profit-table').querySelector('thead tr');
+      thead.innerHTML = '<th onclick="sortTable(\'title\')">Matter</th><th onclick="sortTable(\'client_name\')">Client</th><th onclick="sortTable(\'matter_type\')">Type</th><th class="num" onclick="sortTable(\'revenue\')">Revenue</th><th class="num" onclick="sortTable(\'total_cost\')">Cost</th><th class="num" onclick="sortTable(\'margin_percent\')">Margin %</th><th class="num" onclick="sortTable(\'total_hours\')">Hours</th><th>Health</th>';
+
+      if (!matters.length) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--slate);padding:40px">No matter data.</td></tr>';
+        return;
+      }
+      body.innerHTML = matters.map(m =>
+        '<tr class="clickable" onclick="window.location.href=\'/matters\'">' +
+        '<td><strong>' + esc(m.title) + '</strong>' + (m.matter_code ? '<br><span style="font-size:11px;color:var(--slate)">' + esc(m.matter_code) + '</span>' : '') + '</td>' +
+        '<td>' + esc(m.client_name) + '</td>' +
+        '<td>' + esc(m.matter_type) + '</td>' +
+        '<td class="num">' + fmt(m.revenue) + '</td>' +
+        '<td class="num">' + fmt(m.total_cost) + '</td>' +
+        '<td class="num" style="color:' + (m.margin_percent >= 60 ? 'var(--green)' : m.margin_percent >= 40 ? 'var(--amber)' : 'var(--red)') + '">' + m.margin_percent.toFixed(1) + '%</td>' +
+        '<td class="num">' + m.total_hours.toFixed(1) + '</td>' +
+        '<td><span class="alert-dot ' + esc(m.health) + '"></span></td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    async function loadAlerts() {
+      try {
+        const data = await apiFetch('/api/analytics/alerts');
+        // Update KPI cards
+        document.getElementById('s-active-matters').textContent = data.active_matters;
+        document.getElementById('s-reviewed').textContent = data.reviewed_today;
+        const unattEl = document.getElementById('s-unattributed');
+        unattEl.textContent = data.unattributed_count;
+        if (data.unattributed_count > 0) unattEl.className = 'value negative';
+        const redEl = document.getElementById('s-red');
+        redEl.textContent = data.red_matters.length;
+        if (data.red_matters.length > 0) redEl.className = 'value negative';
+
+        // Alerts section
+        let html = '';
+        if (data.red_matters.length > 0) {
+          html += '<div style="margin-bottom:10px"><strong style="color:var(--red)">Red Matters (margin &lt; 40%)</strong><ul style="list-style:none;margin-top:4px">';
+          data.red_matters.forEach(m => {
+            html += '<li style="padding:4px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between"><span><a href="/matters" style="color:var(--ink);text-decoration:none;font-weight:500">' + esc(m.title) + '</a> — ' + esc(m.client_name) + '</span><span style="color:var(--red);font-family:var(--font-data)">' + m.margin_percent.toFixed(1) + '%</span></li>';
+          });
+          html += '</ul></div>';
+        }
+        if (data.yellow_matters.length > 0) {
+          html += '<div style="margin-bottom:10px"><strong style="color:var(--amber)">Watch Matters (margin 40-60%)</strong><ul style="list-style:none;margin-top:4px">';
+          data.yellow_matters.forEach(m => {
+            html += '<li style="padding:4px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between"><span>' + esc(m.title) + ' — ' + esc(m.client_name) + '</span><span style="color:var(--amber);font-family:var(--font-data)">' + m.margin_percent.toFixed(1) + '%</span></li>';
+          });
+          html += '</ul></div>';
+        }
+        if (data.unattributed_count > 0) {
+          html += '<div style="margin-bottom:10px"><a href="/review" style="color:var(--gold);font-weight:500">' + data.unattributed_count + ' unattributed activities</a> need review.</div>';
+        }
+        if (data.above_avg_cost_matters.length > 0) {
+          html += '<div><strong>Above-Average Cost Matters</strong><ul style="list-style:none;margin-top:4px">';
+          data.above_avg_cost_matters.forEach(m => {
+            html += '<li style="padding:4px 0;font-size:12px">' + esc(m.title) + ' (' + esc(m.matter_type) + ') — ' + fmt(m.cost) + '</li>';
+          });
+          html += '</ul></div>';
+        }
+        if (!html) html = '<span style="color:var(--green)">All matters are healthy. No alerts.</span>';
+        document.getElementById('alerts-content').innerHTML = html;
+      } catch {
+        document.getElementById('alerts-content').innerHTML = 'Failed to load alerts.';
+      }
+    }
+
+    async function loadFilterOptions() {
+      try {
+        const [attData, paData] = await Promise.all([
+          apiFetch('/api/attorneys'),
+          apiFetch('/api/analytics/practice-areas'),
+        ]);
+        const attSel = document.getElementById('filter-attorney');
+        (attData.attorneys || []).forEach(a => {
+          attSel.innerHTML += '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>';
+        });
+        const typeSel = document.getElementById('filter-matter-type');
+        (paData.practice_areas || []).forEach(p => {
+          typeSel.innerHTML += '<option value="' + esc(p.matter_type) + '">' + esc(p.matter_type) + '</option>';
+        });
+      } catch {}
+    }
+
+    document.getElementById('filter-attorney').addEventListener('change', loadDashboard);
+    document.getElementById('filter-matter-type').addEventListener('change', loadDashboard);
+
+    async function loadDashboard() {
+      try {
+        const month = document.getElementById('month-input').value;
+        const attFilter = document.getElementById('filter-attorney').value;
+        const typeFilter = document.getElementById('filter-matter-type').value;
+        let dashUrl = `/api/analytics/dashboard?month=${month}`;
+        if (attFilter) dashUrl += `&attorney_id=${encodeURIComponent(attFilter)}`;
+        if (typeFilter) dashUrl += `&matter_type=${encodeURIComponent(typeFilter)}`;
+        const [dashboard, dormant] = await Promise.all([
+          apiFetch(dashUrl),
+          apiFetch('/api/analytics/dormant?months_inactive=6'),
+        ]);
+
+        dashData = dashboard;
+        const s = dashboard.summary;
+
+        document.getElementById('s-revenue').textContent = fmt(s.total_revenue);
+        document.getElementById('s-cost').textContent = fmt(s.total_cost);
+        const marginEl = document.getElementById('s-margin');
+        marginEl.textContent = fmt(s.total_margin);
+        marginEl.className = 'value ' + (s.total_margin >= 0 ? 'positive' : 'negative');
+        const pctEl = document.getElementById('s-pct');
+        pctEl.textContent = s.overall_margin_percent.toFixed(1) + '%';
+        pctEl.className = 'value ' + (s.overall_margin_percent >= 60 ? 'positive' : s.overall_margin_percent >= 40 ? '' : 'negative');
+
+        renderTable(dashboard.clients);
+
+        // Dormant banner
+        if (dormant.dormant.length > 0) {
+          const banner = document.getElementById('dormant-banner');
+          banner.style.display = 'block';
+          const names = dormant.dormant.map(d => esc(d.name) + (d.company ? ' (' + esc(d.company) + ')' : '')).join(', ');
+          banner.innerHTML = `<strong>${dormant.dormant.length} dormant client${dormant.dormant.length > 1 ? 's' : ''}</strong> —
+            no activity in 6+ months. Combined lifetime value: <strong>${fmt(dormant.total_lifetime_value)}</strong>.
+            <br><span style="font-size:12px;color:var(--slate)">${names}</span>`;
+        }
+      } catch (e) {
+        document.getElementById('table-body').innerHTML = '<tr><td colspan="8" class="error-msg">Failed to load dashboard. Please refresh and try again.</td></tr>';
+      }
+    }
+
+    function renderTable(clients) {
+      // Restore client thead when in client view
+      const thead = document.getElementById('profit-table').querySelector('thead tr');
+      thead.innerHTML = '<th onclick="sortTable(\'client_name\')">Client</th><th class="num" onclick="sortTable(\'matters_count\')">Matters</th><th class="num" onclick="sortTable(\'revenue\')">Revenue</th><th class="num" onclick="sortTable(\'total_cost\')">Cost</th><th class="num" onclick="sortTable(\'margin\')">Margin</th><th class="num" onclick="sortTable(\'margin_percent\')">Margin %</th><th>Alert</th><th>Trend</th>';
+      const body = document.getElementById('table-body');
+      if (!clients.length) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--slate);padding:40px">No data for this month.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      for (const c of clients) {
+        const trendArrow = c.trend === 'improving' ? '&#9650;' : c.trend === 'declining' ? '&#9660;' : '&#9654;';
+        const isExpanded = expandedClientId === c.client_id;
+        html += `<tr class="clickable ${isExpanded ? 'selected' : ''}" onclick="toggleClient('${esc(c.client_id)}')">
+          <td><strong>${esc(c.client_name)}</strong>${c.company ? '<br><span style="font-size:11px;color:var(--slate)">' + esc(c.company) + '</span>' : ''}</td>
+          <td class="num">${c.matters_count}</td>
+          <td class="num">${fmt(c.revenue)}</td>
+          <td class="num">${fmt(c.total_cost)}</td>
+          <td class="num">${fmt(c.margin)}</td>
+          <td class="num" style="color:${c.margin_percent >= 60 ? 'var(--green)' : c.margin_percent >= 40 ? 'var(--amber)' : 'var(--red)'}">${c.margin_percent.toFixed(1)}%</td>
+          <td><span class="alert-dot ${esc(c.alert)}"></span></td>
+          <td><span class="trend-arrow ${esc(c.trend)}">${trendArrow}</span></td>
+        </tr>`;
+        if (isExpanded) {
+          html += `<tr class="detail-row"><td colspan="8"><div class="detail-panel" id="detail-${esc(c.client_id)}"><span style="color:var(--slate);font-size:13px">Loading...</span></div></td></tr>`;
+        }
+      }
+      body.innerHTML = html;
+
+      if (expandedClientId) loadClientDetail(expandedClientId);
+    }
+
+    async function toggleClient(clientId) {
+      if (expandedClientId === clientId) {
+        expandedClientId = null;
+      } else {
+        expandedClientId = clientId;
+      }
+      renderTable(dashData.clients);
+    }
+
+    async function loadClientDetail(clientId) {
+      const panel = document.getElementById('detail-' + clientId);
+      if (!panel) return;
+
+      const clientRow = dashData.clients.find(c => c.client_id === clientId);
+      if (!clientRow) return;
+
+      try {
+        const month = document.getElementById('month-input').value;
+        const [trendData, actData] = await Promise.all([
+          apiFetch(`/api/analytics/client/${clientId}?months=6`),
+          apiFetch(`/api/analytics/client/${clientId}/activities?month=${month}`),
+        ]);
+
+        // Filter matters for this client
+        const clientMatters = allMatters.filter(m => m.client_id === clientId);
+
+        // Build trend bars
+        const trendMonths = trendData.months || [];
+        const maxCost = Math.max(...trendMonths.map(m => m.total_cost), 1);
+
+        let trendHtml = '';
+        if (trendMonths.length > 0) {
+          trendHtml = `<div class="trend-bars">${trendMonths.map(m => {
+            const h = Math.max(2, (m.total_cost / maxCost) * 46);
+            return `<div class="trend-bar-col">
+              <div class="trend-bar-val">${fmt(Math.round(m.total_cost))}</div>
+              <div class="trend-bar" style="height:${h}px"></div>
+              <div class="trend-bar-label">${m.month.slice(5)}</div>
+            </div>`;
+          }).join('')}</div>`;
+        }
+
+        // Build matters list
+        let mattersHtml = '<em style="font-size:12px;color:var(--slate)">No active matters</em>';
+        if (clientMatters.length > 0) {
+          mattersHtml = `<ul class="detail-matters">${clientMatters.map(m =>
+            `<li>
+              <div class="matter-title">${esc(m.title)}</div>
+              <div class="matter-meta">${esc(m.matter_type)} | ${fmt(m.fee_amount || 0)} ${esc(m.fee_type)} | ${esc(m.attorney_name || 'Unassigned')}</div>
+            </li>`
+          ).join('')}</ul>`;
+        }
+
+        // Build activities list
+        const clientActs = actData?.activities || [];
+        let activitiesHtml = '';
+        if (clientActs.length > 0) {
+          activitiesHtml = `<ul class="detail-activities">${clientActs.map(a =>
+            `<li>
+              <span class="act-dot ${esc(a.confidence)}"></span>
+              <span class="act-desc">${esc(a.description)}</span>
+              <span class="act-meta">${a.duration_minutes}m</span>
+            </li>`
+          ).join('')}</ul>`;
+        } else {
+          activitiesHtml = '<em style="font-size:12px;color:var(--slate)">No activities this month</em>';
+        }
+
+        // Summary stats
+        const billingLabel = clientRow.billing_type === 'subscription' ? 'Subscription' : 'Flat Fee';
+        const hoursLabel = clientRow.attorney_hours.toFixed(1);
+
+        panel.innerHTML = `
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-family:var(--font-data)">
+            <span><strong>${billingLabel}</strong></span>
+            <span>${hoursLabel} hrs this month</span>
+            <span>${clientRow.activity_count || 0} activities</span>
+          </div>
+          <div class="detail-grid">
+            <div>
+              <h4>Matters</h4>
+              ${mattersHtml}
+              <h4>Cost Trend (6 mo)</h4>
+              ${trendHtml || '<em style="font-size:12px;color:var(--slate)">No trend data</em>'}
+            </div>
+            <div>
+              <h4>Recent Activities</h4>
+              ${activitiesHtml}
+            </div>
+          </div>
+        `;
+      } catch (e) {
+        panel.innerHTML = '<span style="color:var(--red);font-size:13px">Failed to load details.</span>';
+      }
+    }
+
+    function sortTable(field) {
+      if (sortField === field) sortDir *= -1;
+      else { sortField = field; sortDir = -1; }
+
+      if (dashData) {
+        dashData.clients.sort((a, b) => {
+          const av = a[field], bv = b[field];
+          if (typeof av === 'string') return av.localeCompare(bv) * sortDir;
+          return (av - bv) * sortDir;
+        });
+        renderTable(dashData.clients);
+      }
+    }
+
+    async function loadPricing() {
+      try {
+        const { pricing } = await apiFetch('/api/reports/pricing-intelligence');
+        const body = document.getElementById('pricing-body');
+        if (!pricing.length) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--slate);padding:20px">No pricing data yet.</td></tr>';
+          return;
+        }
+        body.innerHTML = pricing.map(p => `<tr>
+          <td><strong>${esc(p.matter_type)}</strong><br><span style="font-size:11px;color:var(--slate)">${p.count} matters</span></td>
+          <td class="num">${fmt(p.avg_fee)}</td>
+          <td class="num">${fmt(p.avg_cost)}</td>
+          <td class="num" style="color:${p.avg_margin_percent >= 60 ? 'var(--green)' : p.avg_margin_percent >= 40 ? 'var(--amber)' : 'var(--red)'}">${p.avg_margin_percent.toFixed(1)}%</td>
+          <td style="font-size:12px">${esc(p.recommendation) || '—'}</td>
+        </tr>`).join('');
+      } catch {
+        document.getElementById('pricing-body').innerHTML = '<tr><td colspan="5" class="error-msg">Failed to load pricing data.</td></tr>';
+      }
+    }
+
+    async function loadAttorneyEfficiency() {
+      try {
+        const { attorneys } = await apiFetch('/api/intelligence/attorney-efficiency');
+        const body = document.getElementById('attorney-body');
+        if (!attorneys.length) {
+          body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--slate);padding:20px">No attorney data yet.</td></tr>';
+          return;
+        }
+        body.innerHTML = attorneys.map(a => `<tr>
+          <td><strong>${esc(a.name)}</strong><br><span style="font-size:11px;color:var(--slate)">${esc(a.role)}</span></td>
+          <td class="num">${a.total_hours.toFixed(1)}</td>
+          <td class="num">${a.activity_count}</td>
+          <td class="num">${fmt(a.hourly_cost_rate)}/hr</td>
+          <td class="num">${fmt(a.revenue_generated)}</td>
+          <td class="num" style="color:${a.efficiency_ratio >= 3 ? 'var(--green)' : a.efficiency_ratio >= 2 ? 'var(--amber)' : 'var(--red)'}">${a.efficiency_ratio.toFixed(1)}x</td>
+          <td class="num">${(a.avg_hours_per_matter || 0).toFixed(1)}</td>
+          <td class="num">${(a.avg_margin_on_matters || 0).toFixed(1)}%</td>
+          <td class="num">${(a.pct_auto_approved || 0).toFixed(1)}%</td>
+          <td class="num">${(a.pct_corrected || 0).toFixed(1)}%</td>
+        </tr>`).join('');
+      } catch {
+        document.getElementById('attorney-body').innerHTML = '<tr><td colspan="10" class="error-msg">Failed to load attorney data.</td></tr>';
+      }
+    }
+
+    async function loadMatters() {
+      try {
+        const data = await apiFetch('/api/matters');
+        allMatters = data.matters || [];
+      } catch { allMatters = []; }
+    }
+
+    loadFilterOptions();
+    loadDashboard();
+    loadMatters();
+    loadPricing();
+    loadAttorneyEfficiency();
+    loadAlerts();
+  </script>
+</body>
+</html>
