@@ -63,29 +63,32 @@
     .detail-row td { padding:0 !important; border-bottom:2px solid var(--gold) !important; }
     .detail-panel {
       padding:16px 20px; background:var(--cream); border-top:1px solid var(--border);
+      overflow:hidden; word-wrap:break-word;
     }
     .detail-panel h4 { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--slate); margin-bottom:8px; margin-top:14px; }
     .detail-panel h4:first-child { margin-top:0; }
 
     .prof-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); margin-bottom:14px; }
-    .prof-card { background:var(--white); padding:12px 14px; text-align:center; }
-    .prof-card .label { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin-bottom:2px; }
-    .prof-card .val { font-size:18px; font-weight:700; font-family:var(--font-data); }
+    .prof-cards-5 { grid-template-columns:repeat(5,1fr); }
+    .prof-card { background:var(--white); padding:12px 10px; text-align:center; overflow:hidden; }
+    .prof-card .label { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin-bottom:2px; white-space:nowrap; }
+    .prof-card .val { font-size:16px; font-weight:700; font-family:var(--font-data); white-space:nowrap; }
     .prof-card .val.positive { color:var(--green); }
     .prof-card .val.negative { color:var(--red); }
 
-    .staffing-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:6px; }
-    .staffing-table th { text-align:left; padding:6px 8px; font-size:10px; text-transform:uppercase; color:var(--slate); border-bottom:1px solid var(--border); background:var(--white); }
+    .staffing-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-bottom:6px; }
+    .staffing-table { width:100%; border-collapse:collapse; font-size:12px; min-width:500px; }
+    .staffing-table th { text-align:left; padding:6px 8px; font-size:10px; text-transform:uppercase; color:var(--slate); border-bottom:1px solid var(--border); background:var(--white); white-space:nowrap; }
     .staffing-table th.num { text-align:right; }
-    .staffing-table td { padding:6px 8px; border-bottom:1px solid var(--border); background:var(--white); }
+    .staffing-table td { padding:6px 8px; border-bottom:1px solid var(--border); background:var(--white); white-space:nowrap; }
     .staffing-table td.num { text-align:right; font-family:var(--font-data); }
 
     .activity-timeline { list-style:none; }
     .activity-timeline li {
       padding:8px 10px; background:var(--white); border:1px solid var(--border);
-      margin-bottom:3px; border-radius:2px; font-size:12px;
+      margin-bottom:3px; border-radius:2px; font-size:12px; overflow:hidden; word-wrap:break-word;
     }
-    .activity-timeline .act-meta { font-family:var(--font-data); font-size:11px; color:var(--slate); margin-top:2px; }
+    .activity-timeline .act-meta { font-family:var(--font-data); font-size:11px; color:var(--slate); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .activity-timeline .reasoning { font-size:11px; color:var(--slate); font-style:italic; margin-top:3px; }
 
     .insight-block {
@@ -95,6 +98,10 @@
 
     .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
     @media (max-width:800px) { .detail-grid { grid-template-columns:1fr; } }
+
+    .benchmark-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+    .benchmark-grid > div { background:var(--white); padding:10px; border:1px solid var(--border); text-align:center; overflow:hidden; }
+    @media (max-width:500px) { .benchmark-grid { grid-template-columns:1fr; } }
 
     .nav-bar {
       position:fixed; bottom:0; left:0; right:0; background:var(--white);
@@ -113,11 +120,13 @@
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     @media (max-width: 600px) {
-      .prof-cards { grid-template-columns:repeat(2, 1fr); }
+      .prof-cards { grid-template-columns:repeat(2, 1fr) !important; }
       .prof-card .val { font-size:14px; }
       .main { padding:12px 10px; }
       .controls { padding:10px 12px; }
       .profit-table { min-width:700px; }
+      .staffing-table { min-width:400px; }
+      .detail-grid { grid-template-columns:1fr !important; }
     }
   </style>
 </head>
@@ -332,7 +341,7 @@
         const activities = actData.activities || [];
 
         // Profitability cards
-        let cardsHtml = '<div class="prof-cards" style="grid-template-columns:repeat(5,1fr)">' +
+        let cardsHtml = '<div class="prof-cards prof-cards-5">' +
           '<div class="prof-card"><div class="label">Revenue</div><div class="val">' + fmt(matter.revenue) + '</div></div>' +
           '<div class="prof-card"><div class="label">Atty Cost</div><div class="val">' + fmt(matter.attorney_cost || matter.total_cost) + '</div></div>' +
           '<div class="prof-card"><div class="label">AI Cost</div><div class="val">' + fmt(matter.ai_cost || 0) + '</div></div>' +
@@ -351,7 +360,7 @@
         // Staffing table
         let staffHtml = '<em style="font-size:12px;color:var(--slate)">No staffing data</em>';
         if (staffing.length > 0) {
-          staffHtml = '<table class="staffing-table"><thead><tr>' +
+          staffHtml = '<div class="staffing-scroll"><table class="staffing-table"><thead><tr>' +
             '<th>Attorney</th><th>Role</th><th class="num">Hours</th><th class="num">Drafting</th><th class="num">Meeting</th><th class="num">Research</th><th class="num">Comm</th><th class="num">Review</th><th class="num">Admin</th><th class="num">% Total</th><th class="num">Cost</th>' +
             '</tr></thead><tbody>';
           for (const s of staffing) {
@@ -369,7 +378,7 @@
               '<td class="num">' + fmt(s.cost) + '</td>' +
               '</tr>';
           }
-          staffHtml += '</tbody></table>';
+          staffHtml += '</tbody></table></div>';
         }
 
         // Activity timeline
@@ -411,10 +420,10 @@
         try {
           const bench = await apiFetch('/api/analytics/matters/' + matterId + '/benchmarks');
           benchmarkHtml = '<h4>Benchmark vs. ' + esc(bench.matter_type) + ' (' + bench.sample_size + ' matters)</h4>' +
-            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">' +
-            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Hours</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + bench.avg_hours.toFixed(1) + '</div><div style="font-size:11px;color:' + (bench.delta_hours > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_hours > 0 ? '+' : '') + bench.delta_hours.toFixed(1) + ' hrs</div></div>' +
-            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Cost</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + fmt(bench.avg_cost) + '</div><div style="font-size:11px;color:' + (bench.delta_cost > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_cost > 0 ? '+' : '') + fmt(bench.delta_cost) + '</div></div>' +
-            '<div style="background:var(--white);padding:10px;border:1px solid var(--border);text-align:center"><div style="font-size:10px;color:var(--slate);text-transform:uppercase">This Margin</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700;color:' + (bench.this_matter_margin_percent >= 60 ? 'var(--green)' : bench.this_matter_margin_percent < 40 ? 'var(--red)' : 'var(--amber)') + '">' + bench.this_matter_margin_percent.toFixed(1) + '%</div>' + (bench.outlier ? '<div style="font-size:11px;color:var(--red);font-weight:600">OUTLIER</div>' : '') + '</div>' +
+            '<div class="benchmark-grid">' +
+            '<div><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Hours</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + bench.avg_hours.toFixed(1) + '</div><div style="font-size:11px;color:' + (bench.delta_hours > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_hours > 0 ? '+' : '') + bench.delta_hours.toFixed(1) + ' hrs</div></div>' +
+            '<div><div style="font-size:10px;color:var(--slate);text-transform:uppercase">Avg Cost</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700">' + fmt(bench.avg_cost) + '</div><div style="font-size:11px;color:' + (bench.delta_cost > 0 ? 'var(--red)' : 'var(--green)') + '">' + (bench.delta_cost > 0 ? '+' : '') + fmt(bench.delta_cost) + '</div></div>' +
+            '<div><div style="font-size:10px;color:var(--slate);text-transform:uppercase">This Margin</div><div style="font-family:var(--font-data);font-size:16px;font-weight:700;color:' + (bench.this_matter_margin_percent >= 60 ? 'var(--green)' : bench.this_matter_margin_percent < 40 ? 'var(--red)' : 'var(--amber)') + '">' + bench.this_matter_margin_percent.toFixed(1) + '%</div>' + (bench.outlier ? '<div style="font-size:11px;color:var(--red);font-weight:600">OUTLIER</div>' : '') + '</div>' +
             '</div>';
         } catch {}
 

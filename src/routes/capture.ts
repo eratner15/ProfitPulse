@@ -156,7 +156,12 @@ Return ONLY a valid JSON array. Each element:
 
     if (!res.ok) {
       const err = await res.text();
-      return c.json({ error: `AI extraction failed: ${err}` }, 500);
+      console.error('AI vision extraction failed:', err);
+      // Return a helpful error instead of 500
+      return c.json({
+        error: 'Could not extract activities from this image. Try a clearer photo, or switch to the Brain Dump tab and type the content instead.',
+        details: res.status === 413 ? 'File too large for AI processing' : `AI returned status ${res.status}`,
+      }, 422);
     }
 
     const data: any = await res.json();
@@ -194,9 +199,19 @@ Return ONLY a valid JSON array. Each element:
     if (cleaned.startsWith('```')) {
       cleaned = cleaned.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
     }
-    results = JSON.parse(cleaned);
+    // Try to find a JSON array in the response
+    const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+    if (arrMatch) {
+      results = JSON.parse(arrMatch[0]);
+    } else {
+      results = JSON.parse(cleaned);
+    }
   } catch (e) {
-    return c.json({ error: `Failed to parse AI response: ${String(e)}`, raw: extractedText }, 500);
+    // AI returned text instead of JSON — it couldn't extract activities
+    if (extractedText.toLowerCase().includes("don't see") || extractedText.toLowerCase().includes('no activities') || extractedText.toLowerCase().includes('blank')) {
+      return c.json({ error: 'No activities could be extracted from this file. Try a clearer image or different file format.' }, 422);
+    }
+    return c.json({ error: `Could not parse activities from this file. Try the Brain Dump tab instead.`, raw: extractedText.slice(0, 200) }, 422);
   }
 
   // Attach attorney_id

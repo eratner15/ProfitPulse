@@ -203,6 +203,7 @@
         ctx.style.display = 'none';
       }
       updateProcessBtn();
+      updateUploadBtn();
     });
 
     // Tab switching
@@ -229,8 +230,14 @@
       selectedFile = input.files[0];
       if (selectedFile) {
         document.getElementById('file-name').textContent = selectedFile.name + ' (' + (selectedFile.size / 1024).toFixed(1) + ' KB)';
-        document.getElementById('upload-btn').disabled = !document.getElementById('attorney-select').value;
+        updateUploadBtn();
       }
+    }
+
+    function updateUploadBtn() {
+      const hasFile = !!selectedFile;
+      const hasAttorney = document.getElementById('attorney-select').value !== '';
+      document.getElementById('upload-btn').disabled = !(hasFile && hasAttorney);
     }
 
     async function apiFetch(path, opts = {}) {
@@ -301,12 +308,18 @@
     async function processUpload() {
       if (!selectedFile) return;
       const attorneyId = document.getElementById('attorney-select').value;
-      if (!attorneyId) return;
+      if (!attorneyId) return alert('Please select an attorney first.');
       const date = document.getElementById('date-input').value;
+
+      // Check file size (max 10MB)
+      if (selectedFile.size > 10 * 1024 * 1024) {
+        return showStatus('error', 'File too large. Maximum size is 10MB.');
+      }
 
       const btn = document.getElementById('upload-btn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span>Extracting...';
+      const isImage = selectedFile.type.startsWith('image/') || selectedFile.type === 'application/pdf';
+      btn.innerHTML = '<span class="spinner"></span>' + (isImage ? 'Reading image with AI...' : 'Extracting activities...');
       hideStatus();
 
       const formData = new FormData();
@@ -314,18 +327,28 @@
       formData.append('attorney_id', attorneyId);
       formData.append('date', date);
 
+      // Set a 60-second timeout for the request
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+
       try {
         const res = await fetch('/api/capture/upload', {
           method: 'POST',
-          headers: {},
           body: formData,
+          signal: controller.signal,
         });
+        clearTimeout(timeout);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
         renderResults(data.activities);
         showStatus('success', `Extracted ${data.activities.length} activities from ${esc(selectedFile.name)}. <a href="/review">Go to Review &rarr;</a>`);
       } catch (e) {
-        showStatus('error', esc(e.message));
+        clearTimeout(timeout);
+        if (e.name === 'AbortError') {
+          showStatus('error', 'Request timed out. Try a smaller file or use the Brain Dump tab to type the content manually.');
+        } else {
+          showStatus('error', esc(e.message));
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = 'Process File';
