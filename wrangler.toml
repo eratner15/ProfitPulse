@@ -1,0 +1,36 @@
+name = "profitpulse"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+workers_dev = true
+routes = [
+  { pattern = "profitpulse.cafecito-ai.com", custom_domain = true }
+]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "profitpulse-db"
+database_id = "4b73a41a-b76e-4fcf-8b06-0bca2207b3cd"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "profitpulse-storage"
+
+# [triggers]
+# crons = ["*/30 * * * *", "0 12 * * 1"]
+# Uncomment when ready for scheduled syncs + weekly digest
+
+[vars]
+ENVIRONMENT = "production"
+
+# Secrets (set via wrangler secret put):
+# ANTHROPIC_API_KEY
+# RESEND_API_KEY
+# GOOGLE_CLIENT_ID
+# GOOGLE_CLIENT_SECRET
+# ENCRYPTION_KEY

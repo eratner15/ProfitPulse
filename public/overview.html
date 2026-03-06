@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfitPulse — Product Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a2e; --slate: #4a4a5a; --gold: #B8963E; --cream: #FAF8F4;
+      --parchment: #F0EDE6; --white: #FFFFFF; --green: #2E7D32; --amber: #F57F17;
+      --red: #C62828; --border: rgba(26,26,46,0.1);
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', monospace;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:var(--font-body); background:var(--cream); color:var(--ink); }
+
+    /* Hero */
+    .hero {
+      background:var(--ink); color:var(--white); padding:60px 24px 50px;
+      text-align:center;
+    }
+    .hero .brand { font-size:12px; text-transform:uppercase; letter-spacing:0.15em; color:var(--gold); font-weight:600; margin-bottom:12px; }
+    .hero h1 { font-size:clamp(28px, 5vw, 42px); font-weight:800; letter-spacing:-0.03em; margin-bottom:16px; line-height:1.15; }
+    .hero h1 span { color:var(--gold); }
+    .hero .subtitle { font-size:clamp(15px, 2.5vw, 18px); color:rgba(255,255,255,0.7); max-width:560px; margin:0 auto 32px; line-height:1.5; }
+    .hero .cta-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn-hero {
+      display:inline-block; padding:14px 32px; font-family:var(--font-body); font-size:15px;
+      font-weight:600; text-decoration:none; border-radius:2px; transition:opacity 0.15s;
+    }
+    .btn-hero:hover { opacity:0.9; }
+    .btn-hero.primary { background:var(--gold); color:var(--ink); }
+    .btn-hero.secondary { background:transparent; color:var(--white); border:1px solid rgba(255,255,255,0.3); }
+
+    /* Section */
+    .section { padding:48px 24px; max-width:800px; margin:0 auto; }
+    .section-label { font-size:12px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold); font-weight:600; margin-bottom:8px; }
+    .section h2 { font-size:clamp(22px, 4vw, 30px); font-weight:700; letter-spacing:-0.02em; margin-bottom:16px; line-height:1.2; }
+    .section p { font-size:15px; color:var(--slate); line-height:1.6; margin-bottom:16px; }
+
+    /* Problem */
+    .problem-section { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .problem-grid { display:grid; grid-template-columns:1fr; gap:20px; margin-top:24px; }
+    @media (min-width:600px) { .problem-grid { grid-template-columns:1fr 1fr; } }
+    .problem-card {
+      background:var(--cream); border:1px solid var(--border); padding:20px; border-radius:2px;
+    }
+    .problem-card .icon { font-size:24px; margin-bottom:10px; }
+    .problem-card h3 { font-size:15px; font-weight:600; margin-bottom:6px; }
+    .problem-card p { font-size:13px; color:var(--slate); line-height:1.5; margin-bottom:0; }
+
+    /* Flow */
+    .flow-steps { display:grid; grid-template-columns:1fr; gap:0; margin-top:28px; }
+    .flow-step {
+      display:flex; gap:20px; padding:24px 0; border-bottom:1px solid var(--border);
+      align-items:flex-start;
+    }
+    .flow-step:last-child { border-bottom:none; }
+    .step-num {
+      width:40px; height:40px; min-width:40px; border-radius:50%;
+      background:var(--ink); color:var(--gold); font-family:var(--font-data);
+      font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center;
+    }
+    .step-content h3 { font-size:16px; font-weight:600; margin-bottom:4px; }
+    .step-content .page-link { font-size:12px; color:var(--gold); font-weight:500; }
+    .step-content p { font-size:14px; color:var(--slate); line-height:1.5; margin-bottom:0; }
+    .step-screenshot {
+      margin-top:12px; background:var(--parchment); border:1px solid var(--border);
+      padding:16px; border-radius:2px; font-family:var(--font-data); font-size:12px;
+      color:var(--slate); line-height:1.6;
+    }
+
+    /* Features */
+    .features-grid { display:grid; grid-template-columns:1fr; gap:16px; margin-top:24px; }
+    @media (min-width:600px) { .features-grid { grid-template-columns:1fr 1fr 1fr; } }
+    .feature-card {
+      background:var(--white); border:1px solid var(--border); padding:20px; border-radius:2px;
+    }
+    .feature-card h3 { font-size:14px; font-weight:600; margin-bottom:6px; }
+    .feature-card p { font-size:13px; color:var(--slate); line-height:1.5; margin-bottom:0; }
+    .feature-card .tag {
+      display:inline-block; font-size:11px; font-family:var(--font-data); padding:2px 6px;
+      background:var(--parchment); color:var(--slate); margin-top:8px; border-radius:2px;
+    }
+
+    /* Example */
+    .example-section { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .example-box {
+      background:var(--cream); border:1px solid var(--border); padding:20px; border-radius:2px;
+      margin-top:16px;
+    }
+    .example-box .label { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold); font-weight:600; margin-bottom:8px; }
+    .example-box .brain-dump {
+      font-size:14px; color:var(--ink); line-height:1.6; font-style:italic;
+      padding:12px 16px; background:var(--white); border:1px solid var(--border);
+      border-radius:2px; margin-bottom:16px;
+    }
+    .example-result {
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+      background:var(--white); border:1px solid var(--border); margin-bottom:6px;
+      border-radius:2px; font-size:13px;
+    }
+    .example-result .dot { width:8px; height:8px; border-radius:50%; background:var(--green); flex-shrink:0; }
+    .example-result .client { color:var(--gold); font-weight:600; font-size:12px; }
+    .example-result .meta { font-size:11px; color:var(--slate); font-family:var(--font-data); }
+
+    /* Dashboard preview */
+    .dash-preview {
+      background:var(--white); border:1px solid var(--border); border-radius:2px;
+      overflow:hidden; margin-top:16px;
+    }
+    .dash-header { background:var(--ink); color:var(--white); padding:10px 16px; font-size:12px; font-weight:600; }
+    .dash-cards { display:grid; grid-template-columns:repeat(4, 1fr); gap:1px; background:var(--border); }
+    .dash-card { background:var(--white); padding:12px; text-align:center; }
+    .dash-card .lbl { font-size:10px; text-transform:uppercase; color:var(--slate); letter-spacing:0.06em; }
+    .dash-card .val { font-size:18px; font-weight:700; font-family:var(--font-data); }
+    .dash-card .val.g { color:var(--green); }
+    .dash-card .val.r { color:var(--red); }
+    @media (max-width:500px) { .dash-cards { grid-template-columns:repeat(2, 1fr); } }
+    .dash-row { display:flex; justify-content:space-between; padding:8px 16px; border-bottom:1px solid var(--border); font-size:12px; }
+    .dash-row:last-child { border-bottom:none; }
+    .dash-row .name { font-weight:600; }
+    .dash-row .margin { font-family:var(--font-data); }
+
+    /* CTA */
+    .cta-section {
+      background:var(--ink); color:var(--white); text-align:center; padding:48px 24px;
+    }
+    .cta-section h2 { font-size:clamp(22px, 4vw, 30px); font-weight:700; margin-bottom:12px; }
+    .cta-section p { color:rgba(255,255,255,0.7); font-size:15px; margin-bottom:24px; max-width:480px; margin-left:auto; margin-right:auto; }
+
+    /* Footer */
+    .footer {
+      text-align:center; padding:24px; font-size:12px; color:var(--slate);
+    }
+    .footer a { color:var(--gold); text-decoration:none; }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <div class="brand">Cafecito AI</div>
+    <h1>Know your <span>true profit</span><br>on every client.</h1>
+    <p class="subtitle">ProfitPulse tracks the real cost of servicing each client at your firm — so you can price smarter, spot margin leaks, and stop leaving money on the table.</p>
+    <div class="cta-row">
+      <a href="/" class="btn-hero primary">Open Dashboard</a>
+      <a href="/capture" class="btn-hero secondary">Try Capture</a>
+    </div>
+  </div>
+
+  <!-- The Problem -->
+  <div class="problem-section">
+    <div class="section">
+      <div class="section-label">The Problem</div>
+      <h2>Flat-fee firms fly blind on profitability</h2>
+      <p>You charge flat fees, but your costs vary wildly per client. Some clients are profitable. Some are quietly eating your margin. Without tracking attorney time against what you charge, you can't tell which is which.</p>
+      <div class="problem-grid">
+        <div class="problem-card">
+          <div class="icon">&#128176;</div>
+          <h3>Hidden margin bleeders</h3>
+          <p>That "good client" who calls constantly? They might be costing you more than you charge. You won't know until you measure it.</p>
+        </div>
+        <div class="problem-card">
+          <div class="icon">&#9201;</div>
+          <h3>Time tracking is painful</h3>
+          <p>Attorneys hate timesheets. They forget, they estimate, they round. You need accurate data without the burden of traditional time entry.</p>
+        </div>
+        <div class="problem-card">
+          <div class="icon">&#128200;</div>
+          <h3>Pricing by gut feel</h3>
+          <p>Without cost data, you set fees based on "what feels right." ProfitPulse shows you what each matter type actually costs, so you price with confidence.</p>
+        </div>
+        <div class="problem-card">
+          <div class="icon">&#128268;</div>
+          <h3>Disconnected tools</h3>
+          <p>Work happens in email, calendar, CRM, and calls. ProfitPulse pulls activity from everywhere and attributes it to the right client automatically.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How it Works -->
+  <div class="section">
+    <div class="section-label">How It Works</div>
+    <h2>Four steps to profitability clarity</h2>
+    <p>ProfitPulse uses AI to turn your daily work into structured profitability data — no timesheets required.</p>
+
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h3>Capture</h3>
+          <span class="page-link">&#8594; /capture</span>
+          <p>At the end of the day, brain-dump what you worked on in plain English. "Spent 2 hours on the Rodriguez NDA, 30 min call with Garcia, handled Thompson emails." AI parses it into structured activities — client, matter, type, duration — in seconds.</p>
+          <div class="step-screenshot">
+            "Spent 2 hours on Rodriguez NDA, 30 min call with Garcia about entity formation, handled Thompson emails for about 45 min"<br>
+            &#8595;<br>
+            3 activities parsed, attributed to clients, saved for review
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h3>Review</h3>
+          <span class="page-link">&#8594; /review</span>
+          <p>Quick daily review: approve, reject, or reassign activities. High-confidence items can be bulk-approved in one tap. The AI learns from your corrections and gets smarter over time.</p>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h3>Dashboard</h3>
+          <span class="page-link">&#8594; /</span>
+          <p>See real-time profitability per client: revenue vs. cost, margin %, trends. Immediately spot which clients are healthy, which need attention, and where you're losing money.</p>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h3>Act</h3>
+          <span class="page-link">&#8594; /settings</span>
+          <p>Use the pricing intelligence to adjust fees, get weekly digest emails with profitability summaries, and export data for your accountant. Manage attorneys, integrations, and attribution rules.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Example -->
+  <div class="example-section">
+    <div class="section">
+      <div class="section-label">Live Example</div>
+      <h2>Here's what a brain dump looks like</h2>
+      <p>You type naturally. AI does the rest.</p>
+
+      <div class="example-box">
+        <div class="label">You type:</div>
+        <div class="brain-dump">"Had a 45 min call with Carlos Rodriguez about the trust restructure, then spent an hour drafting the Thompson employee handbook. Quick 10 min email to Dr. Garcia about the lease amendment."</div>
+        <div class="label">ProfitPulse extracts:</div>
+        <div class="example-result">
+          <span class="dot"></span>
+          <div>
+            <div class="client">Rodriguez Family Office — Trust Restructure</div>
+            <div>Call with client re trust restructure options</div>
+            <div class="meta">meeting | 45 min | high confidence</div>
+          </div>
+        </div>
+        <div class="example-result">
+          <span class="dot"></span>
+          <div>
+            <div class="client">Thompson Industries — Employment Handbook</div>
+            <div>Draft employee handbook sections</div>
+            <div class="meta">drafting | 60 min | high confidence</div>
+          </div>
+        </div>
+        <div class="example-result">
+          <span class="dot"></span>
+          <div>
+            <div class="client">Garcia Dental Group — Lease Negotiation</div>
+            <div>Email re lease amendment status</div>
+            <div class="meta">communication | 10 min | high confidence</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Preview -->
+  <div class="section">
+    <div class="section-label">What You See</div>
+    <h2>Instant profitability by client</h2>
+    <p>After a few days of captures, your dashboard tells you exactly where your money goes.</p>
+
+    <div class="dash-preview">
+      <div class="dash-header">ProfitPulse Dashboard — March 2026</div>
+      <div class="dash-cards">
+        <div class="dash-card"><div class="lbl">Revenue</div><div class="val">$32,500</div></div>
+        <div class="dash-card"><div class="lbl">Cost</div><div class="val">$8,240</div></div>
+        <div class="dash-card"><div class="lbl">Margin</div><div class="val g">$24,260</div></div>
+        <div class="dash-card"><div class="lbl">Margin %</div><div class="val g">74.6%</div></div>
+      </div>
+      <div class="dash-row"><span class="name">Garcia Dental Group</span><span class="margin" style="color:var(--green)">87.2% margin</span></div>
+      <div class="dash-row"><span class="name">Bright Horizons Daycare</span><span class="margin" style="color:var(--green)">96.1% margin</span></div>
+      <div class="dash-row"><span class="name">Miami Beach Holdings</span><span class="margin" style="color:var(--green)">73.5% margin</span></div>
+      <div class="dash-row"><span class="name">Thompson Industries</span><span class="margin" style="color:var(--green)">78.1% margin</span></div>
+      <div class="dash-row"><span class="name">Rodriguez Family Office</span><span class="margin" style="color:var(--amber)">55.8% margin</span></div>
+      <div class="dash-row"><span class="name" style="color:var(--red)">Coastal Construction</span><span class="margin" style="color:var(--red)">-12.4% margin</span></div>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--slate);text-align:center">The dashboard above shows real seed data from the demo — open the <a href="/" style="color:var(--gold)">live dashboard</a> to explore it.</p>
+  </div>
+
+  <!-- Features -->
+  <div class="section">
+    <div class="section-label">Features</div>
+    <h2>Everything you need, nothing you don't</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <h3>AI Brain Dump</h3>
+        <p>Type naturally. AI parses activities, matches clients, estimates duration.</p>
+        <span class="tag">capture</span>
+      </div>
+      <div class="feature-card">
+        <h3>File Upload</h3>
+        <p>Upload photos of notes, CSVs, or documents. AI extracts activities automatically.</p>
+        <span class="tag">capture</span>
+      </div>
+      <div class="feature-card">
+        <h3>Smart Attribution</h3>
+        <p>AI learns which clients you work with and gets better at matching over time.</p>
+        <span class="tag">ai</span>
+      </div>
+      <div class="feature-card">
+        <h3>Daily Review</h3>
+        <p>Approve, reject, or reassign activities. Bulk-approve high confidence items.</p>
+        <span class="tag">review</span>
+      </div>
+      <div class="feature-card">
+        <h3>Client Profitability</h3>
+        <p>Revenue vs. cost per client with margin alerts and trend tracking.</p>
+        <span class="tag">dashboard</span>
+      </div>
+      <div class="feature-card">
+        <h3>Pricing Intelligence</h3>
+        <p>See avg cost per matter type. Get recommendations on fee adjustments.</p>
+        <span class="tag">dashboard</span>
+      </div>
+      <div class="feature-card">
+        <h3>Attorney Efficiency</h3>
+        <p>Track hours, cost, and revenue per attorney. Spot utilization issues.</p>
+        <span class="tag">dashboard</span>
+      </div>
+      <div class="feature-card">
+        <h3>Weekly Digest</h3>
+        <p>Automated email with profitability summary, alerts, and trends.</p>
+        <span class="tag">reports</span>
+      </div>
+      <div class="feature-card">
+        <h3>CSV Export</h3>
+        <p>Download approved activities for your accountant or bookkeeper.</p>
+        <span class="tag">reports</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integrations -->
+  <div class="section" style="padding-top:0">
+    <div class="section-label">Integrations</div>
+    <h2>Connects to your workflow</h2>
+    <p>ProfitPulse can pull activity automatically from tools you already use — no manual entry needed for most work.</p>
+    <div class="features-grid" style="grid-template-columns:1fr 1fr;">
+      <div class="feature-card">
+        <h3>Google Workspace</h3>
+        <p>Gmail metadata, Calendar meetings, Drive edits. We read metadata only — never content.</p>
+      </div>
+      <div class="feature-card">
+        <h3>HighLevel CRM</h3>
+        <p>Call logs, text messages, CRM activity. Client communications tracked automatically.</p>
+      </div>
+      <div class="feature-card">
+        <h3>monday.com</h3>
+        <p>Task updates and board activity synced as work activities.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Manual + Upload</h3>
+        <p>Brain dump text or upload files. Works even without any integrations connected.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <h2>Ready to see your real numbers?</h2>
+    <p>Open the dashboard to explore the demo with real data from a sample law firm, or try the capture page to see AI parsing in action.</p>
+    <div class="cta-row">
+      <a href="/" class="btn-hero primary">Open Dashboard</a>
+      <a href="/capture" class="btn-hero secondary">Try Capture</a>
+    </div>
+  </div>
+
+  <div class="footer">
+    Built by <a href="#">Cafecito AI</a> &middot; Designed for flat-fee law firms &middot; <a href="/setup">Setup Guide</a>
+  </div>
+
+</body>
+</html>
