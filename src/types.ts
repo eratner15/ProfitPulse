@@ -9,6 +9,10 @@ export interface Env {
   MONDAY_API_KEY: string;
   ENCRYPTION_KEY: string;
   ENVIRONMENT: string;
+  // Docket Suite entitlements (all optional — absent = standalone mode)
+  ENTITLEMENTS_URL?: string;      // e.g. https://lawyer.cafecito-ai.com
+  DOCKET_ACCOUNT_ID?: string;     // venerable-gc tenant id for this install
+  ENTITLEMENTS_API_KEY?: string;  // wrangler secret, same value as venerable-gc
 }
 
 export interface Tenant {
