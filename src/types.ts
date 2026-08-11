@@ -8,8 +8,15 @@ export interface Env {
   HIGHLEVEL_API_KEY: string;
   MONDAY_API_KEY: string;
   ENCRYPTION_KEY: string;
+  ADMIN_PASSWORD: string;
+  ADMIN_JWT_SECRET: string;
   ENVIRONMENT: string;
 }
+
+export type HonoVariables = {
+  tenant: Tenant;
+  admin: boolean;
+};
 
 export interface Tenant {
   id: string;

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProfitPulse — Walkthrough</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--ink:#1a1a2e;--gold:#d4a843;--cream:#faf8f5;--white:#ffffff;--border:#e5e1db;--muted:#6b7280;--green:#059669;--red:#dc2626}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--white);overflow:hidden}
+
+  /* Slide container */
+  .deck{position:relative;width:100vw;height:100vh}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:60px 80px;opacity:0;pointer-events:none;transition:opacity 0.4s}
+  .slide.active{opacity:1;pointer-events:auto}
+
+  /* Typography */
+  h1{font-size:52px;font-weight:700;margin-bottom:16px;line-height:1.1}
+  h2{font-size:40px;font-weight:700;margin-bottom:24px;line-height:1.2}
+  h3{font-size:28px;font-weight:600;margin-bottom:16px}
+  p,.desc{font-size:22px;color:#b0b0b0;line-height:1.6;max-width:800px}
+  .gold{color:var(--gold)}
+  .green{color:var(--green)}
+  .small{font-size:16px;color:#888}
+
+  /* Layout helpers */
+  .center{text-align:center}
+  .left{text-align:left;align-items:flex-start}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;width:100%;max-width:1000px;margin-top:32px}
+  .cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;width:100%;max-width:1000px;margin-top:32px}
+
+  /* Cards */
+  .card{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:28px;text-align:left}
+  .card h3{font-size:22px;margin-bottom:8px}
+  .card p{font-size:17px;color:#999;line-height:1.5}
+  .card .num{font-size:36px;font-weight:700;color:var(--gold);margin-bottom:4px}
+
+  /* Flow diagram */
+  .flow{display:flex;align-items:center;gap:16px;margin-top:32px;flex-wrap:wrap;justify-content:center}
+  .flow-step{background:rgba(212,168,67,0.15);border:1px solid var(--gold);border-radius:10px;padding:16px 24px;text-align:center;min-width:140px}
+  .flow-step .label{font-size:14px;color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+  .flow-step .title{font-size:18px;font-weight:600}
+  .flow-arrow{font-size:28px;color:var(--gold)}
+
+  /* List */
+  .checklist{list-style:none;margin-top:20px;max-width:700px}
+  .checklist li{font-size:20px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:12px}
+  .checklist li::before{content:'';display:none}
+  .check{color:var(--green);font-weight:700;font-size:20px;flex-shrink:0}
+
+  /* Navigation */
+  .nav{position:fixed;bottom:24px;right:32px;display:flex;gap:12px;z-index:100}
+  .nav button{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:15px;font-family:inherit}
+  .nav button:hover{background:rgba(255,255,255,0.2)}
+  .progress{position:fixed;bottom:0;left:0;height:3px;background:var(--gold);transition:width 0.3s;z-index:100}
+  .slide-num{position:fixed;bottom:28px;left:32px;font-size:14px;color:#666;z-index:100}
+
+  /* Screenshot placeholder */
+  .screenshot{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;text-align:center;color:#666;font-size:15px;margin-top:20px;width:100%;max-width:800px}
+  .screenshot em{display:block;margin-top:4px;font-size:13px;color:#555}
+
+  /* Big number */
+  .big-num{font-size:72px;font-weight:700;color:var(--gold);line-height:1}
+  .big-label{font-size:24px;color:#999;margin-top:8px}
+
+  /* Table */
+  .data-table{width:100%;max-width:900px;margin-top:24px;border-collapse:collapse}
+  .data-table th{text-align:left;padding:12px 16px;border-bottom:2px solid var(--gold);color:var(--gold);font-size:15px;text-transform:uppercase;letter-spacing:1px}
+  .data-table td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:18px;color:#ccc}
+  .data-table tr:hover td{background:rgba(255,255,255,0.03)}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- Slide 1: Title -->
+  <div class="slide active center">
+    <p class="small" style="margin-bottom:12px">CAFECITO AI PRESENTS</p>
+    <h1><span class="gold">Profit</span>Pulse</h1>
+    <p style="margin-top:12px">AI-Powered Profitability Intelligence for Law Firms</p>
+    <p style="margin-top:40px;font-size:18px;color:#666">Built for Venerable Law — Jason's Walkthrough</p>
+  </div>
+
+  <!-- Slide 2: The Problem -->
+  <div class="slide center">
+    <h2>The Problem</h2>
+    <div class="cols" style="margin-top:24px">
+      <div class="card">
+        <h3>Time Tracking is Broken</h3>
+        <p>Attorneys forget to log time. Entries are vague. Hours slip through the cracks daily.</p>
+      </div>
+      <div class="card">
+        <h3>Profitability is a Mystery</h3>
+        <p>You know revenue — but not true profit per client or matter after attorney costs.</p>
+      </div>
+    </div>
+    <p style="margin-top:32px;font-size:20px">Most firms lose <span class="gold">10-30% of billable revenue</span> to poor capture and no cost visibility.</p>
+  </div>
+
+  <!-- Slide 3: The Solution -->
+  <div class="slide center">
+    <h2>ProfitPulse: <span class="gold">One Dashboard, Full Clarity</span></h2>
+    <div class="flow">
+      <div class="flow-step"><div class="label">Step 1</div><div class="title">Capture</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="label">Step 2</div><div class="title">AI Parses</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="label">Step 3</div><div class="title">Review</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="label">Step 4</div><div class="title">Dashboard</div></div>
+    </div>
+    <p style="margin-top:32px">Type notes, upload files, or connect tools — AI does the rest.</p>
+  </div>
+
+  <!-- Slide 4: Capture -->
+  <div class="slide center">
+    <h2>Capture: <span class="gold">Brain Dump or Upload</span></h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Brain Dump</h3>
+        <p>Type free-form notes like "Spent 2 hours drafting the Johnson contract, then 30 min on Smith call." AI extracts each activity with client, duration, and type.</p>
+      </div>
+      <div class="card">
+        <h3>File Upload</h3>
+        <p>Upload screenshots of time sheets, calendar exports, email threads, or scanned notes. AI reads images and text files to extract billable activities.</p>
+      </div>
+    </div>
+    <p style="margin-top:24px;color:#888;font-size:18px">No more forgetting to log time. Capture at end of day in 30 seconds.</p>
+  </div>
+
+  <!-- Slide 5: Review Queue -->
+  <div class="slide center">
+    <h2>Review: <span class="gold">Human in the Loop</span></h2>
+    <ul class="checklist">
+      <li><span class="check">&#10003;</span> AI-extracted activities land in a pending queue</li>
+      <li><span class="check">&#10003;</span> Approve, reject, or reassign each entry</li>
+      <li><span class="check">&#10003;</span> Edit duration, client, or activity type inline</li>
+      <li><span class="check">&#10003;</span> Bulk approve to clear the queue fast</li>
+      <li><span class="check">&#10003;</span> Only approved activities hit the dashboard numbers</li>
+    </ul>
+    <p style="margin-top:24px;color:#888;font-size:18px">AI suggests — you decide. Full control, zero data entry.</p>
+  </div>
+
+  <!-- Slide 6: Dashboard -->
+  <div class="slide center">
+    <h2>Dashboard: <span class="gold">Profitability at a Glance</span></h2>
+    <div class="cols-3">
+      <div class="card">
+        <div class="num">$42.5K</div>
+        <h3>Revenue</h3>
+        <p>Total billable value across all clients</p>
+      </div>
+      <div class="card">
+        <div class="num">86.3%</div>
+        <h3>Avg Margin</h3>
+        <p>After attorney cost allocation</p>
+      </div>
+      <div class="card">
+        <div class="num">8</div>
+        <h3>Active Clients</h3>
+        <p>Click any card to drill into activities</p>
+      </div>
+    </div>
+    <p style="margin-top:24px;color:#888;font-size:18px">Real-time numbers. Expand any client to see every activity driving the math.</p>
+  </div>
+
+  <!-- Slide 7: Matters -->
+  <div class="slide center">
+    <h2>Matters: <span class="gold">Deep Dive per Engagement</span></h2>
+    <ul class="checklist">
+      <li><span class="check">&#10003;</span> 16 matters with profitability profile cards</li>
+      <li><span class="check">&#10003;</span> Staffing tables — who worked how many hours at what rate</li>
+      <li><span class="check">&#10003;</span> Benchmark comparisons against firm averages</li>
+      <li><span class="check">&#10003;</span> AI-generated insights (pricing, efficiency, risk)</li>
+      <li><span class="check">&#10003;</span> Activity timeline for full audit trail</li>
+    </ul>
+    <p style="margin-top:24px;color:#888;font-size:18px">Know exactly which matters make money and which don't.</p>
+  </div>
+
+  <!-- Slide 8: The Math -->
+  <div class="slide center">
+    <h2>How Profitability Works</h2>
+    <table class="data-table">
+      <tr><th>Component</th><th>Example</th></tr>
+      <tr><td>Client billed (fee schedule rate)</td><td class="gold">$5,000</td></tr>
+      <tr><td>Attorney hourly cost (internal rate)</td><td>$150/hr</td></tr>
+      <tr><td>Hours worked on matter</td><td>15.2 hours</td></tr>
+      <tr><td>Total attorney cost</td><td style="color:#ef4444">$2,280</td></tr>
+      <tr><td><strong>Profit margin</strong></td><td><strong class="green">54.4%</strong></td></tr>
+    </table>
+    <p style="margin-top:24px;color:#888;font-size:18px">Revenue - Cost = Profit. ProfitPulse does this per client, matter, and attorney automatically.</p>
+  </div>
+
+  <!-- Slide 9: Integrations -->
+  <div class="slide center">
+    <h2>Connects to <span class="gold">Your Stack</span></h2>
+    <div class="cols-3">
+      <div class="card">
+        <h3>Google Workspace</h3>
+        <p>Gmail, Calendar, Drive — auto-detect billable activities from emails and meetings</p>
+      </div>
+      <div class="card">
+        <h3>GoHighLevel</h3>
+        <p>CRM sync — pull client interactions, calls, and pipeline updates</p>
+      </div>
+      <div class="card">
+        <h3>monday.com</h3>
+        <p>Project boards — track task updates and team activity</p>
+      </div>
+    </div>
+    <p style="margin-top:24px;color:#888;font-size:18px">Syncs every 30 minutes. Or use manual capture anytime.</p>
+  </div>
+
+  <!-- Slide 10: Settings & Setup -->
+  <div class="slide center">
+    <h2>Self-Service <span class="gold">Configuration</span></h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Settings</h3>
+        <p>Manage attorneys (with hourly cost rates), clients, matters, fee schedules, and auto-classification rules. All editable in-app.</p>
+      </div>
+      <div class="card">
+        <h3>Setup</h3>
+        <p>Enter your own API keys for Google, HighLevel, monday.com, and AI. Keys are encrypted at rest. Test connections instantly.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: What's Live -->
+  <div class="slide center">
+    <h2><span class="green">Live Today</span></h2>
+    <div class="cols">
+      <div>
+        <ul class="checklist">
+          <li><span class="check">&#10003;</span> Dashboard with real-time P&L</li>
+          <li><span class="check">&#10003;</span> AI capture (text + file upload)</li>
+          <li><span class="check">&#10003;</span> Review queue with bulk actions</li>
+          <li><span class="check">&#10003;</span> Matter drill-downs with benchmarks</li>
+          <li><span class="check">&#10003;</span> Attorney efficiency metrics</li>
+        </ul>
+      </div>
+      <div>
+        <ul class="checklist">
+          <li><span class="check">&#10003;</span> Fee schedule management</li>
+          <li><span class="check">&#10003;</span> Dormant client alerts</li>
+          <li><span class="check">&#10003;</span> Pricing intelligence</li>
+          <li><span class="check">&#10003;</span> 3 integration connectors</li>
+          <li><span class="check">&#10003;</span> Weekly email digest</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:24px"><a href="https://profitpulse.cafecito-ai.com" target="_blank" style="color:var(--gold);text-decoration:underline">profitpulse.cafecito-ai.com</a></p>
+  </div>
+
+  <!-- Slide 12: Next Steps -->
+  <div class="slide center">
+    <h2>Next Steps</h2>
+    <div class="cols-3">
+      <div class="card">
+        <div class="num">1</div>
+        <h3>Connect Google</h3>
+        <p>Link workspace to auto-capture from email and calendar</p>
+      </div>
+      <div class="card">
+        <div class="num">2</div>
+        <h3>Add Attorneys</h3>
+        <p>Enter your team with hourly cost rates</p>
+      </div>
+      <div class="card">
+        <div class="num">3</div>
+        <h3>Start Capturing</h3>
+        <p>Brain dump today's activities and watch the dashboard light up</p>
+      </div>
+    </div>
+    <p style="margin-top:40px;font-size:28px;font-weight:600">Ready to see your real margins?</p>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="slide-num" id="slideNum">1 / 12</div>
+<div class="progress" id="progress" style="width:8.33%"></div>
+<div class="nav">
+  <button onclick="prev()" id="prevBtn" style="opacity:0.3">&#8592; Back</button>
+  <button onclick="next()" id="nextBtn">Next &#8594;</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+let current = 0;
+const total = slides.length;
+
+function show(i) {
+  slides.forEach(s => s.classList.remove('active'));
+  slides[i].classList.add('active');
+  current = i;
+  document.getElementById('slideNum').textContent = `${i+1} / ${total}`;
+  document.getElementById('progress').style.width = `${((i+1)/total)*100}%`;
+  document.getElementById('prevBtn').style.opacity = i === 0 ? '0.3' : '1';
+  document.getElementById('nextBtn').textContent = i === total-1 ? 'Done' : 'Next \u2192';
+}
+
+function next() { if (current < total-1) show(current+1); }
+function prev() { if (current > 0) show(current-1); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft') prev();
+});
+</script>
+</body>
+</html>

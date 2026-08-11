@@ -102,7 +102,7 @@
   <div class="content-wrapper">
     <div class="main">
       <div class="form-group">
-        <label>Attorney</label>
+        <label>Who did this work?</label>
         <select id="attorney-select"><option value="">Loading...</option></select>
       </div>
       <div id="attorney-context" style="display:none;padding:10px 12px;background:var(--parchment);border:1px solid var(--border);margin-bottom:16px;font-size:13px;border-radius:2px">
@@ -124,9 +124,10 @@
 
       <div class="tab-content active" id="tab-text">
         <div class="form-group">
-          <textarea id="capture-text" placeholder="e.g., Spent 2 hours on the Rodriguez NDA, 30 min call with Garcia about entity formation, and handled Thompson emails"></textarea>
+          <label>Describe the work</label>
+          <textarea id="capture-text" placeholder="e.g., Drafted purchase agreement for Coastal Construction, 1.8 hours. Call with Rodriguez about estate plan updates, 30 minutes. Handled Thompson employment emails, about 45 minutes."></textarea>
           <div class="textarea-helper">
-            <span class="tip">Tip: Include client names, durations, and activity types for best results.</span>
+            <span class="tip">Include client names, matter names, durations, or activity types when possible.</span>
             <span id="word-count">0 words</span>
           </div>
         </div>
@@ -138,8 +139,8 @@
           <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
             <input type="file" id="file-input" accept="image/*,.pdf,.csv,.txt,.xlsx,.docx" onchange="handleFile(this)">
             <div class="icon">&#128196;</div>
-            <div class="label">Tap to upload or drag & drop</div>
-            <div class="sublabel">Images, PDFs, CSV, text files — AI will extract activities</div>
+            <div class="label">Upload supporting material</div>
+            <div class="sublabel">Upload notes, screenshots, PDFs, CSVs, or text files to help generate activities.</div>
             <div class="file-name" id="file-name"></div>
           </div>
         </div>
@@ -148,8 +149,9 @@
 
       <div class="results" id="results" style="display:none">
         <h2>Parsed Activities</h2>
+        <p style="font-size:13px;color:var(--slate);margin-bottom:10px">Review the extracted activities before sending them into the review queue.</p>
         <div id="activity-list"></div>
-        <button class="btn btn-clear" id="clear-btn" onclick="clearAndCaptureMore()">Clear & Capture More</button>
+        <button class="btn btn-clear" id="clear-btn" onclick="clearAndCaptureMore()">Clear and Start Again</button>
       </div>
 
       <div id="status" style="display:none"></div>
@@ -187,7 +189,8 @@
 
     function updateProcessBtn() {
       const hasText = captureText.value.trim().length > 0;
-      const hasAttorney = document.getElementById('attorney-select').value !== '';
+      const attVal = document.getElementById('attorney-select').value;
+      const hasAttorney = attVal !== '' || attVal === '__auto__';
       processBtn.disabled = !(hasText && hasAttorney);
     }
 
@@ -257,13 +260,19 @@
       try {
         const data = await apiFetch('/api/attorneys', { headers: { 'Content-Type': 'application/json' } });
         attorneys = data.attorneys;
-        sel.innerHTML = '<option value="">Select attorney...</option>' +
-          attorneys.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.role)})</option>`).join('');
+        if (attorneys.length === 0) {
+          sel.innerHTML = '<option value="__auto__">Auto-detect from document</option>';
+          document.getElementById('attorney-context').style.display = 'block';
+          document.getElementById('ctx-role').textContent = 'No attorneys configured yet';
+          document.getElementById('ctx-rate').textContent = '';
+          document.getElementById('ctx-matters').textContent = 'Upload a document to auto-create';
+        } else {
+          sel.innerHTML = '<option value="">Select attorney...</option>' +
+            attorneys.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.role)})</option>`).join('');
+        }
       } catch (e) {
         console.error('Failed to load attorneys:', e);
-        sel.innerHTML = '<option value="">Failed to load attorneys</option>';
-        sel.insertAdjacentHTML('afterend',
-          '<div style="margin-top:4px"><button class="btn-sm" onclick="loadAttorneys()" style="font-size:12px;color:var(--gold);cursor:pointer;background:none;border:1px solid var(--gold);padding:4px 10px;border-radius:2px">Retry</button></div>');
+        sel.innerHTML = '<option value="__auto__">Auto-detect from document</option>';
       }
     }
 
@@ -295,7 +304,18 @@
           body: JSON.stringify({ text, attorney_id: attorneyId, date: date || undefined }),
         });
         renderResults(data.activities);
-        showStatus('success', `Parsed ${data.activities.length} activities — saved and ready for review. <a href="/review">Go to Review &rarr;</a>`);
+        let msg = `Parsed ${data.activities.length} activities — saved and ready for review.`;
+        if (data.bootstrapped) {
+          const b = data.bootstrapped;
+          const parts = [];
+          if (b.attorneys) parts.push(b.attorneys + ' attorney' + (b.attorneys > 1 ? 's' : ''));
+          if (b.clients) parts.push(b.clients + ' client' + (b.clients > 1 ? 's' : ''));
+          if (b.matters) parts.push(b.matters + ' matter' + (b.matters > 1 ? 's' : ''));
+          if (parts.length) msg = `Auto-created ${parts.join(', ')}. ` + msg;
+          loadAttorneys(); // Refresh attorney dropdown
+        }
+        msg += ' <a href="/review">Go to Review &rarr;</a>';
+        showStatus('success', msg);
       } catch (e) {
         showStatus('error', esc(e.message));
       } finally {
@@ -341,7 +361,18 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
         renderResults(data.activities);
-        showStatus('success', `Extracted ${data.activities.length} activities from ${esc(selectedFile.name)}. <a href="/review">Go to Review &rarr;</a>`);
+        let msg = `Extracted ${data.activities.length} activities from ${esc(selectedFile.name)}.`;
+        if (data.bootstrapped) {
+          const b = data.bootstrapped;
+          const parts = [];
+          if (b.attorneys) parts.push(b.attorneys + ' attorney' + (b.attorneys > 1 ? 's' : ''));
+          if (b.clients) parts.push(b.clients + ' client' + (b.clients > 1 ? 's' : ''));
+          if (b.matters) parts.push(b.matters + ' matter' + (b.matters > 1 ? 's' : ''));
+          if (parts.length) msg = `Auto-created ${parts.join(', ')}. ` + msg;
+          loadAttorneys(); // Refresh attorney dropdown
+        }
+        msg += ' <a href="/review">Go to Review &rarr;</a>';
+        showStatus('success', msg);
       } catch (e) {
         clearTimeout(timeout);
         if (e.name === 'AbortError') {

@@ -147,7 +147,8 @@ setup.post('/highlevel/test', async (c) => {
     if (!res.ok) throw new Error(`API returned ${res.status}`);
     return c.json({ status: 'connected', message: 'HighLevel connection successful' });
   } catch (e) {
-    return c.json({ status: 'error', message: `Connection failed: ${String(e)}` });
+    console.error('HighLevel test failed:', e);
+    return c.json({ status: 'error', message: 'Connection failed. Check your API key and try again.' });
   }
 });
 
@@ -167,7 +168,8 @@ setup.post('/monday/test', async (c) => {
     const data: any = await res.json();
     return c.json({ status: 'connected', user: data.data?.me });
   } catch (e) {
-    return c.json({ status: 'error', message: `Connection failed: ${String(e)}` });
+    console.error('monday.com test failed:', e);
+    return c.json({ status: 'error', message: 'Connection failed. Check your API key and try again.' });
   }
 });
 
@@ -229,7 +231,7 @@ googleSetupCallback.get('/api/setup/google/callback', async (c) => {
         redirect_uri: redirectUri, grant_type: 'authorization_code',
       }),
     });
-    if (!tokenRes.ok) throw new Error(`Token exchange failed: ${await tokenRes.text()}`);
+    if (!tokenRes.ok) throw new Error(`Token exchange failed (status ${tokenRes.status})`);
     const tokens: any = await tokenRes.json();
 
     const encAccess = await encryptToken(tokens.access_token, c.env.ENCRYPTION_KEY);
@@ -256,9 +258,10 @@ googleSetupCallback.get('/api/setup/google/callback', async (c) => {
       <script>setTimeout(()=>window.close(),3000)</script>
     </body></html>`);
   } catch (e) {
+    const errMsg = String(e).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c] || c));
     return c.html(`<html><body style="font-family:system-ui;text-align:center;padding:60px 20px">
       <h2 style="color:#C62828">Connection Failed</h2>
-      <p>${String(e)}</p>
+      <p>${errMsg}</p>
       <p><a href="/setup">Back to Setup</a></p>
     </body></html>`);
   }

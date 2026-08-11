@@ -59,7 +59,7 @@ export async function exchangeGoogleCode(
       grant_type: 'authorization_code',
     }),
   });
-  if (!res.ok) throw new Error(`Google token exchange failed: ${await res.text()}`);
+  if (!res.ok) throw new Error(`Google token exchange failed (status ${res.status})`);
   return res.json();
 }
 
@@ -76,6 +76,6 @@ export async function refreshGoogleToken(
       grant_type: 'refresh_token',
     }),
   });
-  if (!res.ok) throw new Error(`Google token refresh failed: ${await res.text()}`);
+  if (!res.ok) throw new Error(`Google token refresh failed (status ${res.status})`);
   return res.json();
 }

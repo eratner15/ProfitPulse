@@ -9,7 +9,7 @@ routes = [
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/*.css"]
 fallthrough = false
 
 [[d1_databases]]
@@ -34,3 +34,5 @@ ENVIRONMENT = "production"
 # GOOGLE_CLIENT_ID
 # GOOGLE_CLIENT_SECRET
 # ENCRYPTION_KEY
+# ADMIN_PASSWORD
+# ADMIN_JWT_SECRET

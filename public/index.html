@@ -142,14 +142,15 @@
     .detail-activities .act-desc { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .detail-activities .act-meta { font-family:var(--font-data); font-size:11px; color:var(--slate); white-space:nowrap; flex-shrink:0; }
 
-    .trend-bars { display:flex; gap:6px; align-items:flex-end; height:50px; margin-top:4px; }
-    .trend-bar-col { display:flex; flex-direction:column; align-items:center; gap:2px; flex:1; }
+    .trend-container { background:var(--white); border:1px solid var(--border); border-radius:2px; padding:12px; margin-top:4px; overflow:visible; }
+    .trend-bars { display:flex; gap:4px; align-items:flex-end; height:50px; }
+    .trend-bar-col { display:flex; flex-direction:column; align-items:center; gap:2px; flex:1; min-width:0; }
     .trend-bar {
       width:100%; background:var(--gold); border-radius:2px 2px 0 0; min-height:2px;
       transition:height 0.3s;
     }
-    .trend-bar-label { font-size:10px; font-family:var(--font-data); color:var(--slate); }
-    .trend-bar-val { font-size:10px; font-family:var(--font-data); color:var(--ink); font-weight:600; }
+    .trend-bar-label { font-size:9px; font-family:var(--font-data); color:var(--slate); white-space:nowrap; }
+    .trend-bar-val { font-size:9px; font-family:var(--font-data); color:var(--ink); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; text-align:center; }
 
     .nav-bar {
       position:fixed; bottom:0; left:0; right:0; background:var(--white);
@@ -170,7 +171,7 @@
   <div class="header">
     <div>
       <div class="brand">Cafecito AI</div>
-      <h1>ProfitPulse</h1>
+      <h1>ProfitPulse Dashboard</h1>
     </div>
     <a href="/settings" style="color:var(--slate);font-size:20px;text-decoration:none">&#9881;</a>
   </div>
@@ -199,8 +200,9 @@
 
   <div class="content-wrapper">
     <div class="main">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:10px">
-        <div class="section-title" style="margin:0">Profitability</div>
+      <p style="font-size:13px;color:var(--slate);margin-top:16px;margin-bottom:4px">A working view of firm economics based on captured and approved activity.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:10px">
+        <div class="section-title" style="margin:0">Client Profitability</div>
         <div style="display:flex;gap:4px">
           <button id="view-client-btn" class="act-btn" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--gold);background:var(--ink);color:var(--white);cursor:pointer;border-radius:2px;font-family:var(--font-body)" onclick="setView('client')">Client</button>
           <button id="view-matter-btn" class="act-btn" style="padding:6px 14px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--white);color:var(--slate);cursor:pointer;border-radius:2px;font-family:var(--font-body)" onclick="setView('matter')">Matter</button>
@@ -523,14 +525,15 @@
 
         let trendHtml = '';
         if (trendMonths.length > 0) {
-          trendHtml = `<div class="trend-bars">${trendMonths.map(m => {
+          trendHtml = `<div class="trend-container"><div class="trend-bars">${trendMonths.map(m => {
             const h = Math.max(2, (m.total_cost / maxCost) * 46);
+            const shortVal = m.total_cost >= 1000 ? '$' + (m.total_cost / 1000).toFixed(1) + 'k' : fmt(Math.round(m.total_cost));
             return `<div class="trend-bar-col">
-              <div class="trend-bar-val">${fmt(Math.round(m.total_cost))}</div>
+              <div class="trend-bar-val">${shortVal}</div>
               <div class="trend-bar" style="height:${h}px"></div>
               <div class="trend-bar-label">${m.month.slice(5)}</div>
             </div>`;
-          }).join('')}</div>`;
+          }).join('')}</div></div>`;
         }
 
         // Build matters list

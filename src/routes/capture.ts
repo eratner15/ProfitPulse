@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { Env, Tenant } from '../types';
-import { generateId, queryAll, execute } from '../lib/db';
+import { generateId, queryAll, queryOne, execute } from '../lib/db';
 import { attributeCapture } from '../services/ai-attributor';
 import { promptClaude } from '../lib/claude';
 import { getTenantSecret } from './setup';
@@ -51,6 +51,122 @@ async function saveActivities(
   return saved;
 }
 
+// Auto-bootstrap: extract and create attorneys, clients, matters from document content
+async function autoBootstrap(
+  db: D1Database, tenantId: string, apiKey: string, content: string, fileName?: string
+): Promise<{ attorneys: any[]; clients: any[]; matters: any[]; rules: any[]; created: { attorneys: number; clients: number; matters: number } }> {
+  const context = await loadContext(db, tenantId);
+  const hasData = context.clients.length > 0 || context.attorneys.length > 0;
+
+  // If the system already has data, skip bootstrap
+  if (hasData) return { ...context, created: { attorneys: 0, clients: 0, matters: 0 } };
+
+  // Ask AI to extract firm entities from the document
+  const bootstrapPrompt = `You are analyzing a document for a law firm. Extract ALL of the following entities you can find:
+
+1. ATTORNEYS/STAFF: names, roles (partner/associate/paralegal/of_counsel), email addresses, hourly rates
+2. CLIENTS: names, company names, email addresses, billing type (flat_fee/subscription/hourly)
+3. MATTERS: titles, which client they belong to, matter type (business_formation/contract_review/litigation/employment/estate_planning/real_estate/ip/tax/other), fee amounts, fee type (flat_fee/subscription_allocated/hourly)
+4. FEE SCHEDULES: default fees by matter type
+
+Return ONLY valid JSON with this structure:
+{
+  "attorneys": [{"name":"Full Name","email":"email@example.com","role":"partner|associate|paralegal|of_counsel","hourly_cost_rate":number}],
+  "clients": [{"name":"Contact Name","company":"Company Name or null","email":"email or null","billing_type":"flat_fee|subscription|hourly"}],
+  "matters": [{"title":"Matter Title","client_name":"matching client name","matter_type":"business_formation|contract_review|litigation|employment|estate_planning|real_estate|ip|tax|other","fee_amount":number_or_null,"fee_type":"flat_fee|subscription_allocated|hourly"}],
+  "fee_schedules": [{"matter_type":"type","default_fee_amount":number,"fee_type":"flat_fee"}]
+}
+
+If you cannot find certain entities, return empty arrays for those. Extract as much as possible. Use reasonable defaults for missing fields (e.g. $150/hr for unknown attorney rates, flat_fee for unknown billing types).`;
+
+  let extracted: any;
+  try {
+    const raw = await promptClaude(apiKey, bootstrapPrompt,
+      `${fileName ? 'Document: ' + fileName + '\n' : ''}Content:\n${content.slice(0, 15000)}`);
+    let cleaned = raw.trim();
+    if (cleaned.startsWith('```')) cleaned = cleaned.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+    const objMatch = cleaned.match(/\{[\s\S]*\}/);
+    extracted = JSON.parse(objMatch ? objMatch[0] : cleaned);
+  } catch (e) {
+    console.error('Bootstrap extraction failed:', e);
+    return { ...context, created: { attorneys: 0, clients: 0, matters: 0 } };
+  }
+
+  let createdAttorneys = 0, createdClients = 0, createdMatters = 0;
+
+  // Create attorneys
+  for (const att of (extracted.attorneys || [])) {
+    if (!att.name) continue;
+    const existing = await queryOne(db, "SELECT id FROM attorneys WHERE tenant_id = ? AND LOWER(name) = LOWER(?)", [tenantId, att.name]);
+    if (existing) continue;
+    const id = generateId();
+    await execute(db,
+      'INSERT INTO attorneys (id, tenant_id, name, email, role, hourly_cost_rate, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+      [id, tenantId, att.name, att.email || `${att.name.toLowerCase().replace(/\s+/g, '.')}@firm.com`, att.role || 'associate', att.hourly_cost_rate || 150]
+    );
+    createdAttorneys++;
+  }
+
+  // Create clients
+  const clientIdMap: Record<string, string> = {};
+  for (const cli of (extracted.clients || [])) {
+    if (!cli.name && !cli.company) continue;
+    const displayName = cli.name || cli.company;
+    const existing = await queryOne<{id:string}>(db, "SELECT id FROM clients WHERE tenant_id = ? AND (LOWER(name) = LOWER(?) OR LOWER(company) = LOWER(?))",
+      [tenantId, displayName, cli.company || displayName]);
+    if (existing) { clientIdMap[displayName.toLowerCase()] = existing.id; continue; }
+    const id = generateId();
+    await execute(db,
+      "INSERT INTO clients (id, tenant_id, name, company, email, billing_type, status) VALUES (?, ?, ?, ?, ?, ?, 'active')",
+      [id, tenantId, displayName, cli.company || null, cli.email || null, cli.billing_type || 'flat_fee']
+    );
+    clientIdMap[displayName.toLowerCase()] = id;
+    if (cli.company) clientIdMap[cli.company.toLowerCase()] = id;
+    createdClients++;
+  }
+
+  // Create matters
+  for (const mat of (extracted.matters || [])) {
+    if (!mat.title) continue;
+    // Find the client ID
+    let clientId: string | null = null;
+    if (mat.client_name) {
+      clientId = clientIdMap[mat.client_name.toLowerCase()] || null;
+      if (!clientId) {
+        const found = await queryOne<{id:string}>(db,
+          "SELECT id FROM clients WHERE tenant_id = ? AND (LOWER(name) LIKE ? OR LOWER(company) LIKE ?)",
+          [tenantId, `%${mat.client_name.toLowerCase()}%`, `%${mat.client_name.toLowerCase()}%`]);
+        clientId = found?.id || null;
+      }
+    }
+    if (!clientId) continue; // Skip matters without a client match
+    const existing = await queryOne(db, "SELECT id FROM matters WHERE tenant_id = ? AND LOWER(title) = LOWER(?) AND client_id = ?",
+      [tenantId, mat.title, clientId]);
+    if (existing) continue;
+    const id = generateId();
+    await execute(db,
+      "INSERT INTO matters (id, tenant_id, client_id, title, matter_type, fee_amount, fee_type, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'active')",
+      [id, tenantId, clientId, mat.title, mat.matter_type || 'other', mat.fee_amount || null, mat.fee_type || 'flat_fee']
+    );
+    createdMatters++;
+  }
+
+  // Create fee schedules
+  for (const fs of (extracted.fee_schedules || [])) {
+    if (!fs.matter_type || !fs.default_fee_amount) continue;
+    const existing = await queryOne(db, "SELECT id FROM fee_schedules WHERE tenant_id = ? AND matter_type = ?", [tenantId, fs.matter_type]);
+    if (existing) continue;
+    await execute(db,
+      'INSERT INTO fee_schedules (id, tenant_id, matter_type, default_fee_amount, fee_type) VALUES (?, ?, ?, ?, ?)',
+      [generateId(), tenantId, fs.matter_type, fs.default_fee_amount, fs.fee_type || 'flat_fee']
+    );
+  }
+
+  // Reload context with newly created entities
+  const updated = await loadContext(db, tenantId);
+  return { ...updated, created: { attorneys: createdAttorneys, clients: createdClients, matters: createdMatters } };
+}
+
 // Text brain dump capture
 capture.post('/', async (c) => {
   const tenant = c.get('tenant');
@@ -60,13 +176,25 @@ capture.post('/', async (c) => {
     return c.json({ error: 'text and attorney_id required' }, 400);
   }
 
-  const context = await loadContext(c.env.DB, tenant.id);
   const apiKey = await getTenantSecret(c.env.DB, tenant.id, 'anthropic_api_key', c.env.ENCRYPTION_KEY) || c.env.ANTHROPIC_API_KEY;
+
+  // Auto-bootstrap entities if system is empty
+  const bootstrap = await autoBootstrap(c.env.DB, tenant.id, apiKey, body.text);
+  const context = bootstrap.created.clients > 0
+    ? await loadContext(c.env.DB, tenant.id)
+    : { clients: bootstrap.clients, matters: bootstrap.matters, attorneys: bootstrap.attorneys, rules: bootstrap.rules };
+
+  // Resolve attorney ID — if __auto__, use first available
+  let attorneyId = body.attorney_id;
+  if (attorneyId === '__auto__') {
+    const firstAtt = context.attorneys[0];
+    attorneyId = firstAtt?.id || null as any;
+  }
 
   let results;
   try {
     results = await attributeCapture(
-      apiKey, body.text, body.attorney_id, context, body.date
+      apiKey, body.text, attorneyId, context, body.date
     );
   } catch (e) {
     // Fallback: deterministic parser when AI is unavailable
@@ -74,8 +202,12 @@ capture.post('/', async (c) => {
   }
 
   const date = body.date || new Date().toISOString().split('T')[0];
-  const saved = await saveActivities(c.env.DB, tenant.id, body.attorney_id, date, 'manual', results);
-  return c.json({ activities: saved });
+  const saved = await saveActivities(c.env.DB, tenant.id, attorneyId, date, 'manual', results);
+  return c.json({
+    activities: saved,
+    bootstrapped: bootstrap.created.clients > 0 || bootstrap.created.attorneys > 0
+      ? bootstrap.created : undefined,
+  });
 });
 
 // File upload capture — extract activities from uploaded documents/images
@@ -83,15 +215,41 @@ capture.post('/upload', async (c) => {
   const tenant = c.get('tenant');
   const formData = await c.req.formData();
   const file = formData.get('file') as File | null;
-  const attorneyId = formData.get('attorney_id') as string;
+  let attorneyId = formData.get('attorney_id') as string;
   const date = (formData.get('date') as string) || new Date().toISOString().split('T')[0];
 
-  if (!file || !attorneyId) {
-    return c.json({ error: 'file and attorney_id required' }, 400);
+  if (!file) {
+    return c.json({ error: 'file required' }, 400);
   }
 
-  const context = await loadContext(c.env.DB, tenant.id);
+  // Server-side file size limit (10MB)
+  if (file.size > 10 * 1024 * 1024) {
+    return c.json({ error: 'File too large. Maximum size is 10MB.' }, 413);
+  }
+
   const apiKey = await getTenantSecret(c.env.DB, tenant.id, 'anthropic_api_key', c.env.ENCRYPTION_KEY) || c.env.ANTHROPIC_API_KEY;
+
+  // For text files, read content early so we can bootstrap from it
+  let fileTextContent: string | null = null;
+  const isImage = file.type.startsWith('image/');
+  const isPDF = file.type === 'application/pdf';
+  if (!isImage && !isPDF) {
+    fileTextContent = await file.text();
+  }
+
+  // Auto-bootstrap entities if system is empty
+  const bootstrapContent = fileTextContent || file.name;
+  const bootstrap = await autoBootstrap(c.env.DB, tenant.id, apiKey, bootstrapContent, file.name);
+
+  const context = bootstrap.created.clients > 0
+    ? await loadContext(c.env.DB, tenant.id)
+    : { clients: bootstrap.clients, matters: bootstrap.matters, attorneys: bootstrap.attorneys, rules: bootstrap.rules };
+
+  // Resolve attorney ID — if __auto__, use first available
+  if (attorneyId === '__auto__' || !attorneyId) {
+    const firstAtt = context.attorneys[0];
+    attorneyId = firstAtt?.id || null as any;
+  }
 
   // Build client/matter context string for the prompt
   const clientList = context.clients.map(c =>
@@ -102,10 +260,6 @@ capture.post('/upload', async (c) => {
   ).join('\n');
 
   let extractedText: string;
-
-  // Handle images vs text files
-  const isImage = file.type.startsWith('image/');
-  const isPDF = file.type === 'application/pdf';
 
   if (isImage || isPDF) {
     // Use Claude vision to extract text from image/PDF
@@ -167,8 +321,8 @@ Return ONLY a valid JSON array. Each element:
     const data: any = await res.json();
     extractedText = data.content?.[0]?.text || '[]';
   } else {
-    // Text-based file (CSV, TXT, XLSX, DOCX, etc.) — read as text and process
-    const text = await file.text();
+    // Text-based file — use already-read content
+    const text = fileTextContent || await file.text();
 
     try {
       extractedText = await promptClaude(
@@ -218,7 +372,11 @@ Return ONLY a valid JSON array. Each element:
   results = results.map((r: any) => ({ ...r, attorney_id: attorneyId }));
 
   const saved = await saveActivities(c.env.DB, tenant.id, attorneyId, date, 'upload', results);
-  return c.json({ activities: saved });
+  return c.json({
+    activities: saved,
+    bootstrapped: bootstrap.created.clients > 0 || bootstrap.created.attorneys > 0
+      ? bootstrap.created : undefined,
+  });
 });
 
 // Deterministic fallback parser when AI is unavailable
